@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Retro Gainz">
+<title>Retro Gainz</title>
+<link id="apple-touch-icon" rel="apple-touch-icon" sizes="512x512" href="">
+<link id="app-icon" rel="icon" type="image/png" href="">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@800;900&family=Permanent+Marker&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #000000;
+    --surface: #111111;
+    --line: #2a2a2a;
+    --text: #ffffff;
+    --muted: #888888;
+    --cyan: #00E5FF;
+    --emerald: #00E676;
+    --magenta: #FF2A85;
+    --yellow: #F2FF00;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  body {
+    margin: 0;
+    padding: env(safe-area-inset-top) 14px env(safe-area-inset-bottom) 14px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .screen { display: none; flex-direction: column; height: 100%; overflow-y: auto; padding-bottom: 16px; }
+  .screen.active { display: flex; }
+  #scr-day.active { overflow: hidden; padding-bottom: 8px; }
+
+  /* Header & Synthwave Brand */
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0 10px 0;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 8px;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: baseline;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .brand-retro {
+    font-family: 'Orbitron', 'Arial Black', sans-serif;
+    font-weight: 900;
+    font-size: 19px;
+    letter-spacing: 1.4px;
+    color: var(--cyan);
+    display: inline-block;
+    transform: skewX(-12deg);
+    text-shadow: 0 0 10px rgba(0, 229, 255, 0.45);
+  }
+  .brand-gainz {
+    font-family: 'Permanent Marker', 'Marker Felt', 'Brush Script MT', cursive;
+    font-size: 21px;
+    color: var(--magenta);
+    display: inline-block;
+    transform: rotate(-4deg) skewX(-6deg) translateY(1px);
+    text-shadow: 0 0 10px rgba(255, 42, 133, 0.55);
+    margin-left: 3px;
+  }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .chart-subbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+  }
+  .tabs { display: flex; border: 1px solid var(--text); border-radius: 4px; overflow: hidden; }
+  .tab {
+    background: transparent; color: var(--text); border: none; padding: 4px 13px;
+    font-weight: bold; font-size: 12px; cursor: pointer;
+  }
+  .tab.active { background: var(--text); color: var(--bg); }
+  .score-box {
+    display: flex; align-items: center; gap: 5px; font-weight: bold; font-size: 15px;
+    cursor: pointer; padding: 4px 7px; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--surface); white-space: nowrap;
+  }
+  .trend-badge { font-size: 10px; padding: 2px 5px; border-radius: 4px; background: #1a1a1a; }
+  .icon-btn {
+    background: none; border: 1px solid var(--line); color: var(--text);
+    border-radius: 4px; padding: 5px 10px; font-size: 14px; cursor: pointer;
+  }
+  @media (max-width: 360px) {
+    .brand-retro { font-size: 16px; }
+    .brand-gainz { font-size: 18px; }
+    .score-box { font-size: 13px; padding: 4px 6px; }
+  }
+
+  /* 4:3 Graph Container */
+  .chart-wrap {
+    position: relative; width: 100%; aspect-ratio: 4 / 3; max-height: 40dvh;
+    border: 1px solid var(--line); padding: 10px 8px 20px 32px; margin-bottom: 10px;
+    background: var(--bg); touch-action: pan-y; flex-shrink: 0;
+  }
+  .chart-label {
+    font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase;
+  }
+  .y-axis {
+    position: absolute; left: 4px; top: 18px; bottom: 20px; width: 24px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    font-size: 9px; color: var(--muted); text-align: right;
+  }
+  .grid-lines {
+    position: absolute; left: 32px; right: 8px; top: 22px; bottom: 22px;
+    display: flex; flex-direction: column; justify-content: space-between; pointer-events: none;
+  }
+  .grid-line { border-top: 1px dashed #1e1e1e; width: 100%; }
+  .bars-area {
+    position: relative; width: 100%; height: 100%; padding-top: 10px;
+    display: flex; justify-content: space-between; align-items: stretch; gap: 2px;
+  }
+  .day-col { flex: 1; display: flex; flex-direction: column; align-items: center; position: relative; cursor: pointer; min-width: 0; }
+  .day-col.week-start { border-left: 1px dashed #333; padding-left: 1px; }
+  .win-dots {
+    height: 11px; display: flex; gap: 1px;
+    align-items: center; justify-content: center; margin-bottom: 3px; overflow: hidden;
+  }
+  .win-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--yellow); flex-shrink: 0; }
+  .win-dots-num { font-size: 9px; font-weight: 800; color: var(--yellow); line-height: 1; }
+  .bar-track { width: 100%; flex: 1; background: #0c0c0c; position: relative; border-radius: 1px; overflow: hidden; }
+  .seg { position: absolute; left: 0; right: 0; }
+  .x-label { position: absolute; bottom: -16px; font-size: 9px; color: var(--muted); white-space: nowrap; }
+  .day-col.today .x-label { color: var(--text); font-weight: bold; }
+
+  /* Action Buttons */
+  .controls { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; flex-shrink: 0; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .act-btn {
+    border: 1px solid var(--text); background: var(--bg); color: var(--text);
+    padding: 13px 10px; font-size: 13px; font-weight: 800; letter-spacing: 0.7px;
+    border-radius: 6px; cursor: pointer; text-transform: uppercase;
+  }
+  .act-btn:active { opacity: 0.8; transform: scale(0.99); }
+
+  /* Volledig gevulde kleurknoppen met uitsparing in achtergrondkleur */
+  .btn-cyan {
+    background: var(--cyan); border-color: var(--cyan); color: var(--bg);
+  }
+  .btn-cyan.active-state {
+    animation: sleepGlow 1.6s infinite ease-in-out;
+  }
+  @keyframes sleepGlow {
+    0%, 100% { box-shadow: 0 0 6px rgba(0, 229, 255, 0.35); }
+    50% { box-shadow: 0 0 18px rgba(0, 229, 255, 0.85); }
+  }
+  .btn-emerald {
+    background: var(--emerald); border-color: var(--emerald); color: var(--bg);
+  }
+  .btn-magenta {
+    background: var(--magenta); border-color: var(--magenta); color: var(--bg);
+  }
+  .btn-yellow {
+    background: var(--yellow); border-color: var(--yellow); color: var(--bg);
+  }
+
+  /* Subtitle Coach Box */
+  .coach-box {
+    margin-top: auto; border: 1px solid var(--line); background: var(--surface);
+    padding: 10px 12px; border-radius: 6px; display: flex; gap: 10px; align-items: flex-start;
+  }
+  .coach-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--emerald);
+    margin-top: 4px; flex-shrink: 0; animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .coach-name { font-size: 10px; font-weight: bold; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; margin-bottom: 2px; }
+  .coach-text { font-size: 12px; line-height: 1.35; color: var(--text); }
+
+  /* Day Editor (Split-Screen: links 24u zonder scrollen, rechts Wins) */
+  .palette { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 5px; flex-shrink: 0; }
+  .brush {
+    padding: 9px 6px; border: none; border-radius: 6px;
+    text-align: center; font-size: 12px; font-weight: 800; letter-spacing: 0.7px;
+    cursor: pointer; color: var(--bg); opacity: 0.45; transition: opacity 0.12s, transform 0.12s;
+  }
+  .brush-cyan { background: var(--cyan); }
+  .brush-emerald { background: var(--emerald); }
+  .brush-magenta { background: var(--magenta); }
+  .brush.selected {
+    opacity: 1;
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+    transform: translateY(-1px);
+  }
+  .editor-hint {
+    font-size: 10px; font-weight: bold; color: var(--muted); text-align: center;
+    margin-bottom: 7px; flex-shrink: 0; min-height: 13px;
+  }
+  .day-body {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 44% 1fr;
+    gap: 10px;
+  }
+  .timeline-editor {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    touch-action: none;
+    background: #070707;
+    overflow: hidden;
+  }
+  .slot {
+    flex: 1;
+    min-height: 0;
+    border-bottom: 1px solid #141414;
+    display: flex;
+    align-items: center;
+    padding-left: 6px;
+    font-size: 9px;
+    line-height: 1;
+    color: rgba(255,255,255,0.5);
+  }
+  .slot.hour-start {
+    border-top: 1px solid #262626;
+  }
+  .slot:first-child.hour-start {
+    border-top: none;
+  }
+  .slot.filled {
+    color: rgba(0, 0, 0, 0.75);
+    font-weight: 800;
+  }
+
+  .day-wins-col {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .day-wins-title {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+  }
+  .day-wins-col .win-chips {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    margin-top: 0;
+    gap: 7px;
+    padding: 4px;
+  }
+  .day-wins-col .chip {
+    width: 100%;
+  }
+  .day-wins-col .chip-main {
+    flex: 1;
+    justify-content: flex-start;
+    min-width: 0;
+  }
+  .day-wins-col .chip-main span:not(.chip-count) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Volle gele Win Categorie Knoppen (uitsparing in achtergrondkleur) */
+  .win-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .chip {
+    display: inline-flex; align-items: stretch;
+    border: none; border-radius: 6px;
+    background: var(--yellow); color: var(--bg);
+    overflow: hidden; opacity: 0.55;
+    transition: opacity 0.12s, box-shadow 0.12s, transform 0.12s;
+  }
+  .chip.has-count {
+    opacity: 1;
+    box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px #ffffff;
+  }
+  .chip.pop { animation: chipPop 0.18s ease-out; }
+  @keyframes chipPop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+    100% { transform: scale(1); }
+  }
+  .chip-main {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 10px; border: none; background: transparent;
+    color: var(--bg); font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .chip-main:active { opacity: 0.75; }
+  .chip-main svg { width: 16px; height: 16px; color: var(--bg); flex-shrink: 0; }
+  .chip-count {
+    font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px;
+    background: var(--bg); color: var(--yellow); margin-left: auto;
+  }
+  .chip-minus {
+    border: none; border-left: 2px solid var(--bg);
+    background: transparent; color: var(--bg);
+    font-weight: 900; font-size: 15px; line-height: 1;
+    padding: 0 11px; cursor: pointer; display: inline-flex; align-items: center; flex-shrink: 0;
+  }
+  .chip-minus:active { background: rgba(0, 0, 0, 0.2); }
+
+  /* Trends & Settings */
+  .card { border: 1px solid var(--line); padding: 12px; border-radius: 6px; margin-bottom: 10px; background: var(--surface); }
+  .card-title { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+  .bar-bg { width: 100%; height: 8px; background: #1c1c1c; border-radius: 4px; overflow: hidden; margin-top: 6px; display: flex; }
+  .setting-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 8px 0; border-bottom: 1px solid #1d1d1d; font-size: 13px;
+  }
+  .setting-row:last-child { border-bottom: none; }
+  .cat-left { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+  .cat-check { width: 18px; height: 18px; accent-color: var(--yellow); cursor: pointer; flex-shrink: 0; }
+  .cat-pill {
+    display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0;
+    background: var(--yellow); color: var(--bg); border-radius: 6px;
+    padding: 5px 8px; font-size: 12px; font-weight: 800;
+    transition: opacity 0.12s;
+  }
+  .cat-pill.cat-dim { opacity: 0.35; }
+  .cat-icon-btn {
+    width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(0, 0, 0, 0.12); border: 1px solid rgba(0, 0, 0, 0.25);
+    border-radius: 4px; color: var(--bg); cursor: pointer; flex-shrink: 0; padding: 0;
+  }
+  .cat-icon-btn:active { background: rgba(0, 0, 0, 0.25); }
+  .cat-icon-btn svg { width: 15px; height: 15px; color: var(--bg); }
+  .cat-custom-input {
+    width: 100%; min-width: 70px;
+    background: rgba(0, 0, 0, 0.1); border: 1px dashed rgba(0, 0, 0, 0.4);
+    color: var(--bg); font-weight: 800; font-size: 12px;
+    padding: 3px 6px; border-radius: 4px; user-select: text;
+  }
+  .cat-custom-input::placeholder { color: rgba(0, 0, 0, 0.5); font-weight: 700; }
+
+  .trend-cat-row {
+    margin-top: 10px; font-size: 12px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .trend-cat-label { display: inline-flex; align-items: center; gap: 6px; }
+  .trend-cat-label svg { width: 14px; height: 14px; color: var(--yellow); }
+
+  input[type="number"], input[type="time"] {
+    background: #1a1a1a; border: 1px solid var(--line); color: #fff;
+    padding: 5px 8px; border-radius: 4px; font-size: 12px; user-select: text;
+  }
+
+  /* Modal */
+  .modal {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+    z-index: 50; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal.open { display: flex; }
+  .modal-card { background: #111; border: 1px solid #444; border-radius: 8px; padding: 16px; width: 100%; max-width: 390px; }
+</style>
+</head>
+<body>
+
+  <!-- SCREEN 1: MAIN -->
+  <div id="scr-main" class="screen active">
+    <div class="topbar">
+      <div class="brand" aria-label="Retro Gainz">
+        <span class="brand-retro">RETRO</span>
+        <span class="brand-gainz">Gainz</span>
+      </div>
+      <div class="header-right">
+        <div class="score-box" onclick="openTrends()" title="Bekijk trends">
+          <span id="total-score">0 PT</span>
+          <span class="trend-badge" id="header-trend">0%</span>
+        </div>
+        <button class="icon-btn" onclick="openSettings()">⚙</button>
+      </div>
+    </div>
+
+    <div class="chart-subbar">
+      <div class="tabs">
+        <button class="tab active" id="tab-W" onclick="setView('W')">W</button>
+        <button class="tab" id="tab-M" onclick="setView('M')">M</button>
+      </div>
+      <div class="chart-label" id="chart-period">AFGELOPEN 7 DAGEN</div>
+    </div>
+
+    <div class="chart-wrap" id="chart-touch">
+      <div class="y-axis"><span>00u</span><span>06u</span><span>12u</span><span>18u</span><span>00u</span></div>
+      <div class="grid-lines">
+        <div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div>
+        <div class="grid-line"></div><div class="grid-line"></div>
+      </div>
+      <div class="bars-area" id="bars-area"></div>
+    </div>
+
+    <div class="controls">
+      <button class="act-btn btn-cyan" id="btn-sleep" onclick="toggleSleep()">SLAAP / OPSTAAN</button>
+      <div class="btn-row">
+        <button class="act-btn btn-emerald" onclick="logMood('emerald')">GOED</button>
+        <button class="act-btn btn-magenta" onclick="logMood('magenta')">SLECHT</button>
+      </div>
+      <button class="act-btn btn-yellow" onclick="openWinModal()">WIN!</button>
+    </div>
+
+    <div class="coach-box">
+      <div class="coach-dot"></div>
+      <div>
+        <div class="coach-name" id="coach-name">ARNOLD</div>
+        <div class="coach-text" id="coach-msg">Klaar voor actie.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 2: DAY EDITOR -->
+  <div id="scr-day" class="screen">
+    <div class="topbar">
+      <button class="icon-btn" onclick="closeDayEditor()">← TERUG</button>
+      <div style="font-weight:bold; font-size:13px;" id="day-title">VANDAAG</div>
+      <div style="display:flex; gap:4px;">
+        <button class="icon-btn" onclick="shiftEditDay(-1)">‹</button>
+        <button class="icon-btn" onclick="shiftEditDay(1)">›</button>
+      </div>
+    </div>
+
+    <div class="palette">
+      <div class="brush brush-cyan selected" onclick="selectBrush('cyan', this)">SLAAP</div>
+      <div class="brush brush-emerald" onclick="selectBrush('emerald', this)">GOED</div>
+      <div class="brush brush-magenta" onclick="selectBrush('magenta', this)">SLECHT</div>
+    </div>
+    <div class="editor-hint" id="editor-hint">Veeg over de dag om te vullen • Opnieuw vegen = wissen</div>
+
+    <div class="day-body">
+      <div class="timeline-editor" id="timeline-editor"></div>
+      <div class="day-wins-col">
+        <div class="day-wins-title">WINS (+1 PT / TIK)</div>
+        <div class="win-chips" id="day-win-chips"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 3: TRENDS -->
+  <div id="scr-trends" class="screen">
+    <div class="topbar">
+      <button class="icon-btn" onclick="showScreen('scr-main'); renderMain();">← TERUG</button>
+      <div style="font-weight:bold; font-size:13px;">TRENDS</div>
+      <div class="tabs">
+        <button class="tab active" id="ttab-W" onclick="setTrendView('W')">W</button>
+        <button class="tab" id="ttab-M" onclick="setTrendView('M')">M</button>
+      </div>
+    </div>
+    <div id="trends-content"></div>
+  </div>
+
+  <!-- SCREEN 4: SETTINGS -->
+  <div id="scr-settings" class="screen">
+    <div class="topbar">
+      <button class="icon-btn" onclick="saveSettings()">← OPSLAAN</button>
+      <div style="font-weight:bold; font-size:13px;">INSTELLINGEN</div>
+      <div style="width:60px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">80s Coach Persoonlijkheid</div>
+      <div class="btn-row">
+        <button class="act-btn" id="c-arnold" onclick="setCoach('arnold')">ARNOLD</button>
+        <button class="act-btn" id="c-hal" onclick="setCoach('hal')">HAL 9000</button>
+        <button class="act-btn" id="c-miyagi" onclick="setCoach('miyagi')">MR. MIYAGI</button>
+        <button class="act-btn" id="c-ross" onclick="setCoach('ross')">BOB ROSS</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Slaapdoel (+2 PT)</div>
+      <div class="setting-row"><span>In bed voor</span><input type="time" id="set-bedtime" value="00:00"></div>
+      <div class="setting-row"><span>Minimale uren slaap</span><input type="number" id="set-sleephrs" step="0.5" min="1" max="14" value="8"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Win Categorieën (vink aan • tik icoon om te wisselen)</div>
+      <div id="cat-settings-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Data Back-up</div>
+      <div class="btn-row">
+        <button class="act-btn" onclick="exportData()">EXPORTEER</button>
+        <button class="act-btn" onclick="importData()">IMPORTEER</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WIN MODAL -->
+  <div class="modal" id="win-modal" onclick="if(event.target===this) closeWinModal()">
+    <div class="modal-card">
+      <div class="card-title" style="margin-bottom:4px;">Welke win heb je behaald?</div>
+      <div style="font-size:11px; color:var(--muted); margin-bottom:8px;">
+        Tik op een win voor +1 punt (zo vaak je wilt) • Gebruik − om af te trekken
+      </div>
+      <div class="win-chips" id="modal-win-chips"></div>
+      <button class="act-btn btn-yellow" style="width:100%; margin-top:14px;" onclick="closeWinModal()">KLAAR</button>
+    </div>
+  </div>
+
+<script>
+// Genereer 512x512 iOS-appicoon (RETRO boven / GAINZ onder) als PNG data-URL
+async function generateAppIcon() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const drawLogo = () => {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Bovenste regel: RETRO (cyaan, Orbitron 900, -12deg skew)
+    ctx.save();
+    let retroSize = 88;
+    ctx.font = `900 ${retroSize}px "Orbitron", "Arial Black", sans-serif`;
+    const retroW = ctx.measureText('RETRO').width;
+    if (retroW > 400) {
+      retroSize = Math.floor(retroSize * (400 / retroW));
+      ctx.font = `900 ${retroSize}px "Orbitron", "Arial Black", sans-serif`;
+    }
+    ctx.translate(256, 192);
+    ctx.transform(1, 0, Math.tan(-12 * Math.PI / 180), 1, 0, 0);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#00E5FF';
+    ctx.shadowColor = 'rgba(0, 229, 255, 0.55)';
+    ctx.shadowBlur = 22;
+    ctx.fillText('RETRO', 0, 0);
+    ctx.restore();
+
+    // Onderste regel: GAINZ (magenta, Permanent Marker, -4deg rotatie + -6deg skew)
+    ctx.save();
+    let gainzSize = 114;
+    ctx.font = `400 ${gainzSize}px "Permanent Marker", "Marker Felt", cursive`;
+    const gainzW = ctx.measureText('GAINZ').width;
+    if (gainzW > 410) {
+      gainzSize = Math.floor(gainzSize * (410 / gainzW));
+      ctx.font = `400 ${gainzSize}px "Permanent Marker", "Marker Felt", cursive`;
+    }
+    ctx.translate(256, 316);
+    ctx.rotate(-4 * Math.PI / 180);
+    ctx.transform(1, 0, Math.tan(-6 * Math.PI / 180), 1, 0, 0);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#FF2A85';
+    ctx.shadowColor = 'rgba(255, 42, 133, 0.6)';
+    ctx.shadowBlur = 22;
+    ctx.fillText('GAINZ', 0, 0);
+    ctx.restore();
+
+    const dataUrl = canvas.toDataURL('image/png');
+    const appleLink = document.getElementById('apple-touch-icon');
+    const iconLink = document.getElementById('app-icon');
+    if (appleLink) appleLink.href = dataUrl;
+    if (iconLink) iconLink.href = dataUrl;
+  };
+
+  drawLogo();
+  if (document.fonts && document.fonts.load) {
+    try {
+      await Promise.allSettled([
+        document.fonts.load('900 88px "Orbitron"'),
+        document.fonts.load('400 114px "Permanent Marker"')
+      ]);
+      await document.fonts.ready;
+      drawLogo();
+    } catch (e) {}
+  }
+}
+
+// Klassieke verkeersbord- / openbare-ruimte pictogrammen (24x24 solid silhouettes)
+const ICONS = {
+  shield: '<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2L4 5.5v6.2c0 5.1 3.4 9.7 8 11.3 4.6-1.6 8-6.2 8-11.3V5.5L12 2zm-1.2 13.2l-3.4-3.4 1.5-1.5 1.9 1.9 4.5-4.5 1.5 1.5-6 6z"/></svg>',
+  sport: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="8" width="2.5" height="8" rx="0.8"/><rect x="5" y="5" width="2.8" height="14" rx="0.8"/><rect x="8.2" y="10.5" width="7.6" height="3"/><rect x="16.2" y="5" width="2.8" height="14" rx="0.8"/><rect x="19.5" y="8" width="2.5" height="8" rx="0.8"/></svg>',
+  atelier: '<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 3C6.8 3 3 6.9 3 11.8c0 4.3 3 7.5 6.4 7.5 1.1 0 1.8.6 1.8 1.4 0 .4-.1.8-.3 1.1-.2.4.1 1.2.9 1.2 5.2 0 9.2-4 9.2-9.5C21 7.3 17 3 12 3zM8.9 9.5a1.4 1.4 0 1 1-2.8 0 1.4 1.4 0 0 1 2.8 0zm4-2.7a1.4 1.4 0 1 1-2.8 0 1.4 1.4 0 0 1 2.8 0zm4.5 1.4a1.4 1.4 0 1 1-2.8 0 1.4 1.4 0 0 1 2.8 0zm1 4.3a1.4 1.4 0 1 1-2.8 0 1.4 1.4 0 0 1 2.8 0zm-8.1 2.3a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0z"/></svg>',
+  huishouden: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 2.7a1.3 1.3 0 0 0-1.8 0l-6.9 6.9 1.8 1.8 6.9-6.9a1.3 1.3 0 0 0 0-1.8zM9.2 9.8l5 5-1.2 1.2-5-5 1.2-1.2zM7.6 11.8L2.2 17.6l2.1 2.1 2.2-2.2-1.3 3.1 1.8 1.8 5.8-5.4-5.2-5.2z"/></svg>',
+  angst: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.3 2H12.7v1.2h5.2l-1.4 2 1.4 2h-5.2v2.1h-1.4V2zM1.5 21L6.5 13.5 8.8 16.5 12 8.5 22.5 21H1.5z"/></svg>',
+  sociaal: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8.5" cy="7" r="2.7"/><path d="M2.5 20c0-3.3 2.5-5.6 6-5.6s6 2.3 6 5.6v1h-12v-1z"/><circle cx="16.5" cy="8" r="2.2"/><path d="M14.7 14.5c.6-.2 1.2-.3 1.8-.3 2.8 0 5 2 5 4.8v2h-5.6v-1c0-2-.5-3.9-1.2-5.5z"/></svg>',
+  rust: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="2.5"/><path d="M12 9.2c-1.8 0-3.1 1-4 2.4L5.5 15c-.5.7-.2 1.5.5 1.8.6.3 1.3.1 1.7-.4l1.8-2.2v2.4l-4.3 1.5c-.8.3-1.2 1.2-.8 2 .3.6 1 .9 1.6.9h12c.7 0 1.3-.3 1.6-.9.4-.8 0-1.7-.8-2l-4.3-1.5v-2.4l1.8 2.2c.4.5 1.1.7 1.7.4.7-.3 1-1.1.5-1.8L16 11.6c-.9-1.4-2.2-2.4-4-2.4z"/></svg>',
+  star: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9L12 2.5z"/></svg>',
+  leaf: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.5 3.5c-7 0-13 4.2-13 11 0 1.6.4 3 1 4.2L4 21l1.5 1.5 3.3-3.5c1.1.5 2.4.8 3.7.8 6.2 0 9.5-5.3 9.5-12.3V3.5h-2.5zM9.2 16.5c1.2-3.4 4-6.2 7.8-7.8-3 2.5-5.2 5.3-6.5 8.5-.5-.2-.9-.4-1.3-.7z"/></svg>',
+  book: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4.5C4 3.7 4.7 3 5.5 3H11v17H5.5C4.7 20 4 19.3 4 18.5v-14zm9-1.5h5.5c.8 0 1.5.7 1.5 1.5v14c0 .8-.7 1.5-1.5 1.5H13V3z"/></svg>',
+  bolt: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2L4 14h6.5L9.5 22 20 10h-6.5L13.5 2z"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.2l-1.4-1.3C5.4 15.2 2 12.1 2 8.3 2 5.2 4.4 2.8 7.5 2.8c1.7 0 3.4.8 4.5 2.1 1.1-1.3 2.8-2.1 4.5-2.1 3.1 0 5.5 2.4 5.5 5.5 0 3.8-3.4 6.9-8.6 11.6L12 21.2z"/></svg>'
+};
+const ICON_KEYS = Object.keys(ICONS);
+
+const DEFAULT_CATS = [
+  { id: 'onthouding', name: 'Onthouding', icon: 'shield', goal: 7, active: true, custom: false },
+  { id: 'sport', name: 'Sport', icon: 'sport', goal: 3, active: true, custom: false },
+  { id: 'atelier', name: 'Atelier', icon: 'atelier', goal: 3, active: true, custom: false },
+  { id: 'huishouden', name: 'Huishouden', icon: 'huishouden', goal: 2, active: true, custom: false },
+  { id: 'angst', name: 'Angst overwonnen', icon: 'angst', goal: 1, active: true, custom: false },
+  { id: 'sociaal', name: 'Sociaal', icon: 'sociaal', goal: 2, active: true, custom: false },
+  { id: 'rust', name: 'Zelfzorg', icon: 'rust', goal: 4, active: true, custom: false },
+  { id: 'vrij1', name: '', icon: 'star', goal: 3, active: true, custom: true },
+  { id: 'vrij2', name: '', icon: 'leaf', goal: 3, active: true, custom: true },
+  { id: 'vrij3', name: '', icon: 'book', goal: 3, active: true, custom: true }
+];
+
+const DEFAULT_ICON_MAP = {
+  onthouding: 'shield', sport: 'sport', atelier: 'atelier', huishouden: 'huishouden',
+  angst: 'angst', sociaal: 'sociaal', rust: 'rust', vrij1: 'star', vrij2: 'leaf', vrij3: 'book'
+};
+
+function loadState() {
+  const saved = JSON.parse(localStorage.getItem('retroGainz_v1') || 'null');
+  if (!saved) {
+    return {
+      days: {},
+      activeSleep: null,
+      activeMood: null,
+      coach: 'arnold',
+      bedtime: '00:00',
+      minSleep: 8,
+      cats: structuredClone(DEFAULT_CATS)
+    };
+  }
+  if (!Array.isArray(saved.cats)) saved.cats = structuredClone(DEFAULT_CATS);
+  saved.cats = saved.cats.map(cat => {
+    const cleanName = (cat.name || '').replace(/^(🛡️|💪|🎨|🧹|🦁|🤝|🧘)\s*/u, '');
+    return {
+      ...cat,
+      name: cleanName,
+      icon: cat.icon && ICONS[cat.icon] ? cat.icon : (DEFAULT_ICON_MAP[cat.id] || 'star'),
+      active: cat.active !== false
+    };
+  });
+  return saved;
+}
+
+let state = loadState();
+let currentView = 'W';
+let viewOffset = 0;
+let editDateStr = todayStr();
+let selectedBrush = 'cyan';
+let trendView = 'W';
+
+function save() {
+  localStorage.setItem('retroGainz_v1', JSON.stringify(state));
+}
+
+function todayStr(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function shiftDateStr(ds, delta) {
+  const d = new Date(ds + 'T12:00:00');
+  d.setDate(d.getDate() + delta);
+  return todayStr(d);
+}
+
+function getDay(dateStr) {
+  if (!state.days[dateStr]) {
+    state.days[dateStr] = { slots: Array(48).fill(null), wins: [] };
+  }
+  return state.days[dateStr];
+}
+
+function currentSlotIndex() {
+  const now = new Date();
+  return Math.min(47, Math.floor((now.getHours() * 60 + now.getMinutes()) / 30));
+}
+
+function activeCats() {
+  return state.cats.filter(c => c.active !== false && c.name.trim() !== '');
+}
+
+function calcNightSleep(dateStr) {
+  const prevStr = shiftDateStr(dateStr, -1);
+  const prevSlots = state.days[prevStr]?.slots || Array(48).fill(null);
+  const curSlots = state.days[dateStr]?.slots || Array(48).fill(null);
+  const nightWindow = [...prevSlots.slice(36, 48), ...curSlots.slice(0, 36)];
+
+  const sleepSlots = nightWindow.filter(s => s === 'cyan').length;
+  const sleepHrs = sleepSlots * 0.5;
+  const firstSleepIdx = nightWindow.indexOf('cyan');
+
+  const [bh, bm] = (state.bedtime || '00:00').split(':').map(Number);
+  const nightBedLimit = (bh >= 18 ? (bh - 18) : (bh + 6)) * 2 + Math.floor(bm / 30);
+  const goalMet = sleepHrs >= state.minSleep && firstSleepIdx !== -1 && firstSleepIdx <= nightBedLimit;
+
+  return { sleepHrs, sleepSlots, goalMet };
+}
+
+function calcDayScore(dateStr) {
+  const d = state.days[dateStr];
+  let pts = d ? d.wins.length : 0;
+  if (calcNightSleep(dateStr).goalMet) pts += 2;
+  return pts;
+}
+
+function calcTotalScore() {
+  const allDates = new Set(Object.keys(state.days));
+  Object.keys(state.days).forEach(ds => allDates.add(shiftDateStr(ds, 1)));
+  let total = 0;
+  allDates.forEach(ds => { total += calcDayScore(ds); });
+  return total;
+}
+
+function syncAfterEdit() {
+  save();
+  renderMain();
+  if (document.getElementById('scr-trends').classList.contains('active')) {
+    renderTrends();
+  }
+}
+
+function toggleSleep() {
+  const today = todayStr();
+  const idx = currentSlotIndex();
+
+  if (!state.activeSleep) {
+    const d = getDay(today);
+    const now = new Date();
+    const timeLabel = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    state.activeSleep = { date: today, slot: idx, time: timeLabel };
+    state.activeMood = null;
+    d.slots[idx] = 'cyan';
+  } else {
+    let cursor = state.activeSleep.date;
+    let safety = 0;
+    while (safety < 3) {
+      const dayObj = getDay(cursor);
+      const start = cursor === state.activeSleep.date ? state.activeSleep.slot : 0;
+      const end = cursor === today ? idx : 47;
+      for (let i = start; i <= end; i++) dayObj.slots[i] = 'cyan';
+      if (cursor === today) break;
+      cursor = shiftDateStr(cursor, 1);
+      safety++;
+    }
+    state.activeSleep = null;
+  }
+  syncAfterEdit();
+}
+
+function logMood(color) {
+  const today = todayStr();
+  const d = getDay(today);
+  const idx = currentSlotIndex();
+  let start = idx;
+  for (let i = idx - 1; i >= 0; i--) {
+    if (d.slots[i] !== null) { start = i + 1; break; }
+    if (i === 0) start = 0;
+  }
+  for (let i = start; i <= idx; i++) d.slots[i] = color;
+  state.activeMood = { date: today, slot: idx, color };
+  syncAfterEdit();
+}
+
+function setView(v) {
+  currentView = v; viewOffset = 0;
+  document.getElementById('tab-W').classList.toggle('active', v === 'W');
+  document.getElementById('tab-M').classList.toggle('active', v === 'M');
+  renderMain();
+}
+
+function renderMain() {
+  const sleepBtn = document.getElementById('btn-sleep');
+  sleepBtn.classList.toggle('active-state', !!state.activeSleep);
+  sleepBtn.innerText = state.activeSleep
+    ? `● SLAAP ACTIEF (${state.activeSleep.time || 'nu'}) — OPSTAAN`
+    : 'SLAAP / OPSTAAN';
+
+  document.getElementById('total-score').innerText = calcTotalScore() + ' PT';
+
+  const count = currentView === 'W' ? 7 : 30;
+  const barsArea = document.getElementById('bars-area');
+  barsArea.innerHTML = '';
+  const dayNames = ['Z', 'M', 'D', 'W', 'D', 'V', 'Z'];
+  const now = new Date();
+  now.setDate(now.getDate() + viewOffset * count);
+
+  const dates = [];
+  for (let i = count - 1; i >= 0; i--) {
+    const d = new Date(now);
+    d.setDate(now.getDate() - i);
+    dates.push(d);
+  }
+
+  document.getElementById('chart-period').innerText =
+    viewOffset === 0 ? (currentView === 'W' ? 'AFGELOPEN 7 DAGEN' : 'AFGELOPEN 30 DAGEN') :
+    dates[0].toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }) + ' - ' +
+    dates[dates.length - 1].toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' });
+
+  dates.forEach(d => {
+    const ds = todayStr(d);
+    const data = state.days[ds] || { slots: [], wins: [] };
+    const col = document.createElement('div');
+    col.className = 'day-col' +
+      (ds === todayStr() ? ' today' : '') +
+      (currentView === 'M' && d.getDay() === 1 ? ' week-start' : '');
+    col.onclick = () => openDayEditor(ds);
+
+    const dots = document.createElement('div');
+    dots.className = 'win-dots';
+    if (data.wins.length > 4) {
+      const num = document.createElement('span');
+      num.className = 'win-dots-num';
+      num.innerText = data.wins.length;
+      dots.appendChild(num);
+    } else {
+      data.wins.forEach(() => {
+        const dot = document.createElement('div');
+        dot.className = 'win-dot';
+        dots.appendChild(dot);
+      });
+    }
+
+    const track = document.createElement('div');
+    track.className = 'bar-track';
+    data.slots.forEach((c, idx) => {
+      if (!c) return;
+      const seg = document.createElement('div');
+      seg.className = 'seg';
+      seg.style.top = (idx / 48 * 100) + '%';
+      seg.style.height = (100 / 48 + 0.3) + '%';
+      seg.style.background = `var(--${c})`;
+      track.appendChild(seg);
+    });
+
+    const lbl = document.createElement('div');
+    lbl.className = 'x-label';
+    if (currentView === 'W') lbl.innerText = dayNames[d.getDay()];
+    else if (d.getDay() === 1) lbl.innerText = d.getDate();
+
+    col.append(dots, track, lbl);
+    barsArea.appendChild(col);
+  });
+
+  updateHeaderTrend();
+  updateCoach();
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// Swipe grafiek
+let touchStartX = 0;
+const chartTouch = document.getElementById('chart-touch');
+chartTouch.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+chartTouch.addEventListener('touchend', e => {
+  const diff = e.changedTouches[0].screenX - touchStartX;
+  if (Math.abs(diff) > 40) {
+    viewOffset += diff > 0 ? -1 : 1;
+    if (viewOffset > 0) viewOffset = 0;
+    renderMain();
+  }
+}, { passive: true });
+
+// Onbeperkte Win-teller (+1 bij tikken, -1 via min-knop)
+function renderWinChipsInto(container, dateStr, lastTappedId = null) {
+  const d = getDay(dateStr);
+  container.innerHTML = '';
+  const visibleCats = activeCats();
+
+  if (visibleCats.length === 0) {
+    container.innerHTML = '<div style="font-size:12px; color:var(--muted);">Geen actieve categorieën. Zet ze aan bij Instellingen.</div>';
+    return;
+  }
+
+  visibleCats.forEach(cat => {
+    const count = d.wins.filter(x => x === cat.id).length;
+    const chip = document.createElement('div');
+    chip.className = 'chip' +
+      (count > 0 ? ' has-count' : '') +
+      (lastTappedId === cat.id ? ' pop' : '');
+
+    const mainBtn = document.createElement('button');
+    mainBtn.type = 'button';
+    mainBtn.className = 'chip-main';
+    const iconSvg = ICONS[cat.icon] || ICONS.star;
+    const badge = count > 0 ? `<span class="chip-count">${count}×</span>` : '';
+    mainBtn.innerHTML = `${iconSvg}<span>${cat.name}</span>${badge}`;
+    mainBtn.onclick = () => {
+      d.wins.push(cat.id);
+      syncAfterEdit();
+      renderWinChipsInto(container, dateStr, cat.id);
+    };
+    chip.appendChild(mainBtn);
+
+    if (count > 0) {
+      const minusBtn = document.createElement('button');
+      minusBtn.type = 'button';
+      minusBtn.className = 'chip-minus';
+      minusBtn.setAttribute('aria-label', `${cat.name} eentje minder`);
+      minusBtn.innerText = '−';
+      minusBtn.onclick = () => {
+        const idx = d.wins.lastIndexOf(cat.id);
+        if (idx !== -1) d.wins.splice(idx, 1);
+        syncAfterEdit();
+        renderWinChipsInto(container, dateStr, null);
+      };
+      chip.appendChild(minusBtn);
+    }
+
+    container.appendChild(chip);
+  });
+}
+
+// Win Modal
+function openWinModal() {
+  const today = todayStr();
+  const box = document.getElementById('modal-win-chips');
+  renderWinChipsInto(box, today);
+  document.getElementById('win-modal').classList.add('open');
+}
+
+function closeWinModal() {
+  document.getElementById('win-modal').classList.remove('open');
+}
+
+// Day Editor (Split-screen: volledige 24u links + wins rechts)
+function openDayEditor(ds) {
+  editDateStr = ds;
+  const dObj = new Date(ds + 'T12:00:00');
+  document.getElementById('day-title').innerText =
+    dObj.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase();
+
+  const d = getDay(ds);
+  const ed = document.getElementById('timeline-editor');
+  const hintEl = document.getElementById('editor-hint');
+  const defaultHint = 'Veeg over de dag om te vullen • Opnieuw vegen = wissen';
+  hintEl.innerText = defaultHint;
+  hintEl.style.color = 'var(--muted)';
+  ed.innerHTML = '';
+
+  let isDrawing = false;
+  let paintValue = selectedBrush;
+
+  const formatSlotRange = idx => {
+    const h1 = String(Math.floor(idx / 2)).padStart(2, '0');
+    const m1 = idx % 2 === 0 ? '00' : '30';
+    const next = idx + 1;
+    const h2 = String(Math.floor(next / 2)).padStart(2, '0');
+    const m2 = next % 2 === 0 ? '00' : '30';
+    return `${h1}:${m1} – ${h2}:${m2}`;
+  };
+
+  const labels = { cyan: 'SLAAP', emerald: 'GOED', magenta: 'SLECHT' };
+
+  const applySlot = (idx, el) => {
+    hintEl.innerText = `${paintValue ? labels[paintValue] : 'WISSEN'} • ${formatSlotRange(idx)}`;
+    hintEl.style.color = paintValue ? `var(--${paintValue})` : '#ffffff';
+
+    if (d.slots[idx] === paintValue) return;
+    d.slots[idx] = paintValue;
+    el.style.background = paintValue ? `var(--${paintValue})` : 'transparent';
+    el.classList.toggle('filled', !!paintValue);
+    syncAfterEdit();
+  };
+
+  for (let i = 0; i < 48; i++) {
+    const slot = document.createElement('div');
+    slot.className = 'slot' + (i % 2 === 0 ? ' hour-start' : '') + (d.slots[i] ? ' filled' : '');
+    slot.dataset.idx = i;
+    const hh = String(Math.floor(i / 2)).padStart(2, '0');
+    slot.innerText = i % 4 === 0 ? `${hh}u` : '';
+    if (d.slots[i]) slot.style.background = `var(--${d.slots[i]})`;
+    ed.appendChild(slot);
+  }
+
+  ed.onpointerdown = e => {
+    const slot = e.target.closest('.slot');
+    if (!slot) return;
+    isDrawing = true;
+    const idx = Number(slot.dataset.idx);
+    paintValue = d.slots[idx] === selectedBrush ? null : selectedBrush;
+    applySlot(idx, slot);
+  };
+
+  ed.onpointermove = e => {
+    if (!isDrawing) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const slot = el ? el.closest('.slot') : null;
+    if (slot && ed.contains(slot)) {
+      applySlot(Number(slot.dataset.idx), slot);
+    }
+  };
+
+  const endDraw = () => {
+    if (!isDrawing) return;
+    isDrawing = false;
+    hintEl.innerText = defaultHint;
+    hintEl.style.color = 'var(--muted)';
+  };
+  window.onpointerup = endDraw;
+  window.onpointercancel = endDraw;
+
+  const chips = document.getElementById('day-win-chips');
+  renderWinChipsInto(chips, ds);
+  showScreen('scr-day');
+}
+
+function closeDayEditor() {
+  showScreen('scr-main');
+  renderMain();
+}
+
+function shiftEditDay(delta) {
+  openDayEditor(shiftDateStr(editDateStr, delta));
+}
+
+function selectBrush(b, el) {
+  selectedBrush = b;
+  document.querySelectorAll('.brush').forEach(x => x.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+// Trends & Header Badge
+function getPeriodStats(daysCount, offsetDays = 0) {
+  let score = 0;
+  let sleepHrsTotal = 0;
+  let trackedSleepNights = 0;
+  let sleepGoalHits = 0;
+  let goodSlots = 0;
+  let badSlots = 0;
+  const winCounts = {};
+
+  for (let i = 0; i < daysCount; i++) {
+    const d = new Date();
+    d.setDate(d.getDate() - i - offsetDays);
+    const ds = todayStr(d);
+
+    score += calcDayScore(ds);
+
+    const night = calcNightSleep(ds);
+    if (night.sleepSlots > 0) {
+      sleepHrsTotal += night.sleepHrs;
+      trackedSleepNights++;
+    }
+    if (night.goalMet) sleepGoalHits++;
+
+    const day = state.days[ds];
+    if (!day) continue;
+    day.slots.forEach(s => {
+      if (s === 'emerald') goodSlots++;
+      if (s === 'magenta') badSlots++;
+    });
+    day.wins.forEach(w => { winCounts[w] = (winCounts[w] || 0) + 1; });
+  }
+
+  const avgSleep = trackedSleepNights ? (sleepHrsTotal / trackedSleepNights).toFixed(1) : '0.0';
+  return { score, avgSleep, trackedSleepNights, sleepGoalHits, goodSlots, badSlots, winCounts };
+}
+
+function updateHeaderTrend() {
+  const cur = getPeriodStats(7, 0).score;
+  const prev = getPeriodStats(7, 7).score;
+  const badge = document.getElementById('header-trend');
+  if (prev === 0) {
+    badge.innerText = cur > 0 ? '▲ NIEUW' : '0%';
+    badge.style.color = cur > 0 ? 'var(--emerald)' : 'var(--muted)';
+    return;
+  }
+  const pct = Math.round(((cur - prev) / prev) * 100);
+  badge.innerText = (pct >= 0 ? '▲ +' : '▼ ') + pct + '%';
+  badge.style.color = pct >= 0 ? 'var(--emerald)' : 'var(--magenta)';
+}
+
+function openTrends() {
+  showScreen('scr-trends');
+  renderTrends();
+}
+
+function setTrendView(v) {
+  trendView = v;
+  document.getElementById('ttab-W').classList.toggle('active', v === 'W');
+  document.getElementById('ttab-M').classList.toggle('active', v === 'M');
+  renderTrends();
+}
+
+function renderTrends() {
+  const days = trendView === 'W' ? 7 : 30;
+  const mult = trendView === 'W' ? 1 : 4.3;
+  const st = getPeriodStats(days, 0);
+  const moodTotal = st.goodSlots + st.badSlots;
+  const goodPct = moodTotal ? Math.round((st.goodSlots / moodTotal) * 100) : 0;
+  const sleepPct = Math.min(100, Math.round((Number(st.avgSleep) / state.minSleep) * 100));
+
+  let html = `
+    <div class="card">
+      <div class="card-title">Slaap &amp; Slaapdoel (${days}d)</div>
+      <div style="font-size:18px; font-weight:bold; color:var(--cyan);">
+        ${st.avgSleep}u / nacht (${sleepPct}% van ${state.minSleep}u)
+      </div>
+      <div style="font-size:12px; color:var(--muted); margin-top:4px;">
+        Slaapdoel (+2 PT) behaald: <strong style="color:var(--text)">${st.sleepGoalHits} / ${days}</strong> nachten
+        <span style="opacity:0.75;">(vóór ${state.bedtime})</span>
+      </div>
+      <div class="bar-bg"><div style="width:${sleepPct}%; background:var(--cyan);"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Stemming Verhouding</div>
+      <div style="font-size:16px; font-weight:bold;">
+        <span style="color:var(--emerald)">${goodPct}% GOED</span> /
+        <span style="color:var(--magenta)">${moodTotal ? 100 - goodPct : 0}% SLECHT</span>
+      </div>
+      <div class="bar-bg">
+        <div style="width:${goodPct}%; background:var(--emerald);"></div>
+        <div style="width:${moodTotal ? 100 - goodPct : 0}%; background:var(--magenta);"></div>
+      </div>
+    </div>
+
+    <div class="card"><div class="card-title">Win Doelen (${trendView === 'W' ? 'Week' : 'Maand'})</div>`;
+
+  const visibleCats = activeCats();
+  if (visibleCats.length === 0) {
+    html += `<div style="font-size:12px; color:var(--muted);">Geen actieve wincategorieën geselecteerd.</div>`;
+  } else {
+    visibleCats.forEach(cat => {
+      const done = st.winCounts[cat.id] || 0;
+      const target = Math.max(1, Math.round(cat.goal * mult));
+      const p = Math.min(100, Math.round((done / target) * 100));
+      const iconSvg = ICONS[cat.icon] || ICONS.star;
+      html += `
+        <div class="trend-cat-row">
+          <span class="trend-cat-label">${iconSvg}<span>${cat.name}</span></span>
+          <span style="color:var(--yellow); font-weight:bold;">${done} / ${target}</span>
+        </div>
+        <div class="bar-bg"><div style="width:${p}%; background:var(--yellow);"></div></div>`;
+    });
+  }
+  html += `</div>`;
+  document.getElementById('trends-content').innerHTML = html;
+}
+
+// 80s Coaches
+function updateCoach() {
+  const names = { arnold: 'ARNOLD', hal: 'HAL 9000', miyagi: 'MR. MIYAGI', ross: 'BOB ROSS' };
+  document.getElementById('coach-name').innerText = names[state.coach] || 'ARNOLD';
+  const d = getDay(todayStr());
+  const hr = new Date().getHours();
+  const hasWins = d.wins.length > 0;
+  const lastMood = [...d.slots].reverse().find(x => x === 'emerald' || x === 'magenta');
+
+  let situation = 'idle';
+  if (lastMood === 'magenta') situation = 'badMood';
+  else if (hr >= 22) situation = 'late';
+  else if (hasWins) situation = 'winning';
+
+  const quotes = {
+    arnold: {
+      idle: "Geen gepraat. De klok tikt en je hebt nog geen win gelogd. Pak nu die actie. GO!",
+      badMood: "Zwaar moment? Goed! Dat is waar discipline wordt gesmeed. Blijf overeind en haal je slaapdoel.",
+      late: "Het is na 22:00u. Rond af, telefoon weg en pak die 2 slaappunten. Geen excuses!",
+      winning: "Kijk aan, punten op het bord! Niet verslappen nu, we gaan door tot het einde van de dag."
+    },
+    hal: {
+      idle: "Analyse: 0 wins geregistreerd vandaag. De kans op een positieve weektrend neemt af zonder input.",
+      badMood: "Ik detecteer een verhoogde magenta-registratie. Rust en structuur zijn nu de meest logische keuze.",
+      late: "Waarschuwing: bedtijd nadert. Afwijking van je slaapschema kost je 2 efficiëntiepunten.",
+      winning: "Optimale voortgang gedetecteerd. Je huidige gedragspatroon verhoogt je weekgemiddelde."
+    },
+    miyagi: {
+      idle: "Kleine stap ook vooruitgang. Kies één rustige taak vandaag, adem in, en begin gewoon.",
+      badMood: "Soms stormt het in hoofd. Niet vechten tegen de golf, wees mild en zorg goed voor jezelf.",
+      late: "De avond valt. Laat de dag los, maak geest stil en gun lichaam zijn rust voor middernacht.",
+      winning: "Goede balans vandaag. Trots mag, maar blijf kalm en gefocust op het volgende moment."
+    },
+    ross: {
+      idle: "Elke lege dag is gewoon een schoon canvas. Zet er vandaag één klein, vrolijk geel puntje op.",
+      badMood: "Zonder donkere schaduwen zie je het licht niet. Het is helemaal oké om een mindere dag te hebben.",
+      late: "Tijd om de penselen schoon te maken en lekker onder de wol te kruipen. Morgen weer een nieuwe dag.",
+      winning: "Wat een prachtig resultaat heb je daar neergezet. Kijk eens hoe mooi die gele stippen staan!"
+    }
+  };
+  document.getElementById('coach-msg').innerText = quotes[state.coach][situation];
+}
+
+// Instellingen & Export
+function openSettings() {
+  ['arnold', 'hal', 'miyagi', 'ross'].forEach(c => {
+    document.getElementById('c-' + c).style.borderColor = state.coach === c ? 'var(--cyan)' : 'var(--line)';
+  });
+  document.getElementById('set-bedtime').value = state.bedtime;
+  document.getElementById('set-sleephrs').value = state.minSleep;
+
+  const list = document.getElementById('cat-settings-list');
+  list.innerHTML = '';
+
+  state.cats.forEach((cat, idx) => {
+    const row = document.createElement('div');
+    row.className = 'setting-row';
+
+    const left = document.createElement('div');
+    left.className = 'cat-left';
+
+    const chk = document.createElement('input');
+    chk.type = 'checkbox';
+    chk.className = 'cat-check';
+    chk.checked = cat.active !== false;
+
+    const pill = document.createElement('div');
+    pill.className = 'cat-pill' + (cat.active !== false ? '' : ' cat-dim');
+
+    chk.onchange = () => {
+      state.cats[idx].active = chk.checked;
+      pill.classList.toggle('cat-dim', !chk.checked);
+    };
+
+    const iconBtn = document.createElement('button');
+    iconBtn.type = 'button';
+    iconBtn.className = 'cat-icon-btn';
+    iconBtn.innerHTML = ICONS[cat.icon] || ICONS.star;
+    iconBtn.title = 'Tik om pictogram te wisselen';
+    iconBtn.onclick = e => {
+      e.stopPropagation();
+      const curI = ICON_KEYS.indexOf(state.cats[idx].icon);
+      const nextKey = ICON_KEYS[(curI + 1) % ICON_KEYS.length];
+      state.cats[idx].icon = nextKey;
+      iconBtn.innerHTML = ICONS[nextKey];
+    };
+
+    pill.appendChild(iconBtn);
+
+    if (cat.custom) {
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.className = 'cat-custom-input';
+      inp.placeholder = 'Eigen categorie...';
+      inp.value = cat.name;
+      inp.oninput = () => { state.cats[idx].name = inp.value; };
+      pill.appendChild(inp);
+    } else {
+      const lbl = document.createElement('span');
+      lbl.innerText = cat.name;
+      pill.appendChild(lbl);
+    }
+
+    left.append(chk, pill);
+
+    const goalWrap = document.createElement('div');
+    goalWrap.style.flexShrink = '0';
+    const num = document.createElement('input');
+    num.type = 'number';
+    num.min = 1;
+    num.max = 99;
+    num.value = cat.goal;
+    num.style.width = '46px';
+    num.onchange = () => { state.cats[idx].goal = Math.max(1, Number(num.value) || 1); };
+    goalWrap.append(num, ' /wk');
+
+    row.append(left, goalWrap);
+    list.appendChild(row);
+  });
+
+  showScreen('scr-settings');
+}
+
+function setCoach(c) {
+  state.coach = c;
+  openSettings();
+}
+
+function saveSettings() {
+  state.bedtime = document.getElementById('set-bedtime').value || '00:00';
+  state.minSleep = Number(document.getElementById('set-sleephrs').value) || 8;
+  syncAfterEdit();
+  showScreen('scr-main');
+}
+
+function exportData() {
+  const json = JSON.stringify(state);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(json).then(
+      () => alert('Back-up gekopieerd naar je klembord!'),
+      () => prompt('Kopieer deze tekst en bewaar hem veilig als back-up:', json)
+    );
+  } else {
+    prompt('Kopieer deze tekst en bewaar hem veilig als back-up:', json);
+  }
+}
+
+function importData() {
+  const raw = prompt('Plak hier je opgeslagen back-up tekst:');
+  if (!raw) return;
+  try {
+    localStorage.setItem('retroGainz_v1', raw);
+    state = loadState();
+    syncAfterEdit();
+    alert('Data succesvol hersteld!');
+  } catch (e) {
+    alert('Ongeldige data.');
+  }
+}
+
+generateAppIcon();
+renderMain();
+</script>
+</body>
+</html>
