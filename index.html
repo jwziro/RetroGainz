@@ -38,7 +38,7 @@
   }
   .screen { display: none; flex-direction: column; height: 100%; overflow-y: auto; padding-bottom: 16px; }
   .screen.active { display: flex; }
-  #scr-day.active { overflow: hidden; padding-bottom: 8px; }
+  #scr-day.active { overflow: hidden; padding-bottom: 8px; overscroll-behavior: none; }
 
   /* Header & Synthwave Brand */
   .topbar {
@@ -103,9 +103,13 @@
   }
   .trend-badge { font-size: 10px; padding: 2px 5px; border-radius: 4px; background: #1a1a1a; }
   .icon-btn {
-    background: none; border: 1px solid var(--line); color: var(--text);
+    background: none; border: 1px solid var(--line); color: #ffffff;
     border-radius: 4px; padding: 5px 10px; font-size: 14px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
   }
+  .icon-btn:disabled { opacity: 0.28; cursor: default; }
+  .gear-btn { padding: 5px 8px; }
+  .gear-btn svg { width: 17px; height: 17px; color: #ffffff; display: block; }
   @media (max-width: 360px) {
     .brand-retro { font-size: 16px; }
     .brand-gainz { font-size: 18px; }
@@ -148,35 +152,54 @@
   .x-label { position: absolute; bottom: -16px; font-size: 9px; color: var(--muted); white-space: nowrap; }
   .day-col.today .x-label { color: var(--text); font-weight: bold; }
 
-  /* Action Buttons */
+  /* Action Buttons + Negatieve status */
   .controls { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; flex-shrink: 0; }
   .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .act-btn {
-    border: 1px solid var(--text); background: var(--bg); color: var(--text);
-    padding: 13px 10px; font-size: 13px; font-weight: 800; letter-spacing: 0.7px;
+    position: relative;
+    border: 2px solid var(--text); background: var(--bg); color: var(--text);
+    padding: 12px 10px; font-size: 13px; font-weight: 800; letter-spacing: 0.7px;
     border-radius: 6px; cursor: pointer; text-transform: uppercase;
+    transition: background-color 0.15s, color 0.15s, transform 0.15s;
   }
-  .act-btn:active { opacity: 0.8; transform: scale(0.99); }
+  .act-btn:active { opacity: 0.85; transform: scale(0.98); }
 
-  /* Volledig gevulde kleurknoppen met uitsparing in achtergrondkleur */
-  .btn-cyan {
-    background: var(--cyan); border-color: var(--cyan); color: var(--bg);
+  .btn-cyan { background: var(--cyan); border-color: var(--cyan); color: var(--bg); }
+  .btn-cyan.active-state { background: var(--bg); color: var(--cyan); border-color: var(--cyan); }
+
+  .btn-emerald { background: var(--emerald); border-color: var(--emerald); color: var(--bg); }
+  .btn-emerald.active-state { background: var(--bg); color: var(--emerald); border-color: var(--emerald); }
+
+  .btn-magenta { background: var(--magenta); border-color: var(--magenta); color: var(--bg); }
+  .btn-magenta.active-state { background: var(--bg); color: var(--magenta); border-color: var(--magenta); }
+
+  .btn-yellow { background: var(--yellow); border-color: var(--yellow); color: var(--bg); }
+
+  .act-btn.neon-bounce {
+    animation: btnSpring 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
-  .btn-cyan.active-state {
-    animation: sleepGlow 1.6s infinite ease-in-out;
+  @keyframes btnSpring {
+    0% { transform: scale(0.96); }
+    45% { transform: scale(1.025); }
+    100% { transform: scale(1); }
   }
-  @keyframes sleepGlow {
-    0%, 100% { box-shadow: 0 0 6px rgba(0, 229, 255, 0.35); }
-    50% { box-shadow: 0 0 18px rgba(0, 229, 255, 0.85); }
+
+  /* Rechthoekige Neon Gloed die de exacte vorm van de knop behoudt (~1/3 scherm, 2s) */
+  #btn-glow-fx {
+    display: none;
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 40;
+    overflow: hidden;
   }
-  .btn-emerald {
-    background: var(--emerald); border-color: var(--emerald); color: var(--bg);
-  }
-  .btn-magenta {
-    background: var(--magenta); border-color: var(--magenta); color: var(--bg);
-  }
-  .btn-yellow {
-    background: var(--yellow); border-color: var(--yellow); color: var(--bg);
+  #btn-glow-fx.active { display: block; }
+  #btn-glow-rect {
+    position: fixed;
+    border-radius: 6px;
+    background: transparent;
+    pointer-events: none;
+    will-change: box-shadow, opacity, transform;
   }
 
   /* Subtitle Coach Box */
@@ -192,7 +215,7 @@
   .coach-name { font-size: 10px; font-weight: bold; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; margin-bottom: 2px; }
   .coach-text { font-size: 12px; line-height: 1.35; color: var(--text); }
 
-  /* Day Editor (Split-Screen: links 24u zonder scrollen, rechts Wins) */
+  /* Day Editor (Split-Screen: links 24u zonder scrollen, rechts Actions) */
   .palette { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 5px; flex-shrink: 0; }
   .brush {
     padding: 9px 6px; border: none; border-radius: 6px;
@@ -226,6 +249,7 @@
     border: 1px solid var(--line);
     border-radius: 6px;
     touch-action: none;
+    overscroll-behavior: none;
     background: #070707;
     overflow: hidden;
   }
@@ -239,16 +263,21 @@
     font-size: 9px;
     line-height: 1;
     color: rgba(255,255,255,0.5);
+    touch-action: none;
   }
-  .slot.hour-start {
-    border-top: 1px solid #262626;
-  }
-  .slot:first-child.hour-start {
-    border-top: none;
-  }
-  .slot.filled {
-    color: rgba(0, 0, 0, 0.75);
-    font-weight: 800;
+  .slot.hour-start { border-top: 1px solid #262626; }
+  .slot:first-child.hour-start { border-top: none; }
+  .slot.filled { color: rgba(0, 0, 0, 0.75); font-weight: 800; }
+  .slot.now-edge { border-bottom: 1px dashed rgba(255, 255, 255, 0.5); }
+  .slot.future {
+    opacity: 0.25;
+    background: repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 4px,
+      rgba(255, 255, 255, 0.05) 4px,
+      rgba(255, 255, 255, 0.05) 8px
+    );
   }
 
   .day-wins-col {
@@ -272,21 +301,13 @@
     gap: 7px;
     padding: 4px;
   }
-  .day-wins-col .chip {
-    width: 100%;
-  }
-  .day-wins-col .chip-main {
-    flex: 1;
-    justify-content: flex-start;
-    min-width: 0;
-  }
+  .day-wins-col .chip { width: 100%; }
+  .day-wins-col .chip-main { flex: 1; justify-content: flex-start; min-width: 0; }
   .day-wins-col .chip-main span:not(.chip-count) {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
 
-  /* Volle gele Win Categorie Knoppen (uitsparing in achtergrondkleur) */
+  /* Volle gele Action Categorie Knoppen (uitsparing in achtergrondkleur) */
   .win-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .chip {
     display: inline-flex; align-items: stretch;
@@ -368,13 +389,225 @@
     padding: 5px 8px; border-radius: 4px; font-size: 12px; user-select: text;
   }
 
-  /* Modal */
+  /* Modals */
   .modal {
     display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
     z-index: 50; align-items: center; justify-content: center; padding: 20px;
   }
   .modal.open { display: flex; }
   .modal-card { background: #111; border: 1px solid #444; border-radius: 8px; padding: 16px; width: 100%; max-width: 390px; }
+
+  /* Pictogram Kiezer Grid */
+  .icon-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .icon-choice {
+    aspect-ratio: 1;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--yellow); color: var(--bg);
+    border: none; border-radius: 8px; cursor: pointer;
+    opacity: 0.72; transition: transform 0.1s, opacity 0.1s;
+  }
+  .icon-choice:active { transform: scale(0.94); }
+  .icon-choice.selected {
+    opacity: 1;
+    box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #ffffff;
+  }
+  .icon-choice svg { width: 26px; height: 26px; color: var(--bg); }
+
+  /* Gedeelde Scherm-FX overlays (Bliksem / Solar Flare / Vonkenregen / Zen-ring) */
+  .screen-fx {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .screen-fx.strike { display: block; }
+  #lightning-svg, #rain-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  #flare-svg, #sleep-svg {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 100vmax;
+    height: 100vmax;
+    transform: translate(-50%, -50%);
+  }
+
+  /* 1. ACTION: Fijne Gele Bliksemschicht + Spatjes */
+  #lightning-flash {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 65% 30%, rgba(255, 255, 255, 0.28), rgba(242, 255, 0, 0.13) 42%, transparent 78%);
+    animation: skyFlash 0.56s ease-out forwards;
+  }
+  #lightning-svg {
+    filter: drop-shadow(0 0 7px #F2FF00) drop-shadow(0 0 18px rgba(242, 255, 0, 0.8));
+  }
+  .bolt-path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: boltShoot 0.56s cubic-bezier(0.15, 0.9, 0.3, 1) forwards;
+  }
+  .spark-pop {
+    fill: none;
+    stroke-linecap: round;
+    opacity: 0;
+    animation: sparkPop 0.52s ease-out forwards;
+  }
+
+  /* 2. HAPPY: Fijne Groene Solar Flare + Spatjes */
+  #flare-flash {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.34), rgba(0, 230, 118, 0.18) 32%, transparent 72%);
+    animation: skyFlash 0.62s ease-out forwards;
+  }
+  #flare-svg {
+    filter: drop-shadow(0 0 7px #00E676) drop-shadow(0 0 18px rgba(0, 230, 118, 0.8));
+  }
+  .flare-path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: boltShoot 0.6s cubic-bezier(0.12, 0.9, 0.28, 1) forwards;
+  }
+  .flare-sparks {
+    transform-box: view-box;
+    transform-origin: 50px 50px;
+    animation: flareSparksOut 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  @keyframes flareSparksOut {
+    0%   { transform: scale(0.15); opacity: 0; }
+    18%  { opacity: 1; }
+    65%  { opacity: 0.9; }
+    100% { transform: scale(1.12); opacity: 0; }
+  }
+
+  /* 3. SAD: Fijne Lange Magenta Vonkenregen (1.6s van top tot onder) */
+  #rain-flash {
+    position: absolute; inset: 0;
+    background: linear-gradient(160deg, rgba(255, 42, 133, 0.14), rgba(255, 42, 133, 0.04) 55%, transparent 85%);
+    animation: rainFlash 1.55s ease-out forwards;
+  }
+  #rain-svg {
+    filter: drop-shadow(0 0 6px #FF2A85) drop-shadow(0 0 16px rgba(255, 42, 133, 0.8));
+  }
+  .rain-path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dashoffset: 0.16;
+    opacity: 0;
+    animation-name: sparkFall;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+  }
+
+  /* 4. SLAAP: Langzame Naar-Binnen Focussende Cyaan Zen-Ring + Spatjes (1.45s) */
+  #sleep-flash {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 50% 50%, rgba(0, 229, 255, 0.18), rgba(0, 229, 255, 0.05) 38%, transparent 75%);
+    animation: zenFlash 1.45s ease-in-out forwards;
+  }
+  #sleep-svg {
+    filter: drop-shadow(0 0 7px #00E5FF) drop-shadow(0 0 18px rgba(0, 229, 255, 0.8));
+  }
+  .zen-ring-group {
+    transform-box: view-box;
+    transform-origin: 50px 50px;
+    animation: zenContract 1.45s cubic-bezier(0.25, 0.8, 0.3, 1) forwards;
+  }
+  .zen-arc-group {
+    transform-box: view-box;
+    transform-origin: 50px 50px;
+    animation: zenArcContract 1.45s cubic-bezier(0.25, 0.8, 0.3, 1) forwards;
+  }
+  .zen-sparks-group {
+    transform-box: view-box;
+    transform-origin: 50px 50px;
+    animation: zenSparkConverge 1.45s cubic-bezier(0.22, 0.75, 0.35, 1) forwards;
+  }
+  .zen-core-dot {
+    transform-box: view-box;
+    transform-origin: 50px 50px;
+    animation: zenCorePulse 1.45s ease-out forwards;
+  }
+
+  @keyframes boltShoot {
+    0% { stroke-dashoffset: 1; opacity: 1; }
+    22% { stroke-dashoffset: 0; opacity: 1; }
+    34% { stroke-dashoffset: 0; opacity: 0.38; }
+    46% { stroke-dashoffset: 0; opacity: 1; }
+    100% { stroke-dashoffset: 0; opacity: 0; }
+  }
+  @keyframes sparkPop {
+    0%   { opacity: 0; transform: scale(0.95); }
+    20%  { opacity: 1; transform: scale(1); }
+    60%  { opacity: 0.8; }
+    100% { opacity: 0; transform: scale(1.03); }
+  }
+  @keyframes skyFlash {
+    0% { opacity: 0.2; }
+    20% { opacity: 1; }
+    34% { opacity: 0.25; }
+    46% { opacity: 0.85; }
+    100% { opacity: 0; }
+  }
+  @keyframes sparkFall {
+    0%   { stroke-dashoffset: 0.16; opacity: 0; }
+    8%   { opacity: 1; }
+    85%  { opacity: 0.95; }
+    100% { stroke-dashoffset: -1.08; opacity: 0; }
+  }
+  @keyframes rainFlash {
+    0%   { opacity: 0; }
+    12%  { opacity: 1; }
+    75%  { opacity: 0.6; }
+    100% { opacity: 0; }
+  }
+  @keyframes zenContract {
+    0%   { transform: scale(0.76) rotate(0deg); opacity: 0; }
+    12%  { opacity: 0.95; }
+    76%  { opacity: 0.92; }
+    92%  { transform: scale(0.03) rotate(20deg); opacity: 0.85; }
+    100% { transform: scale(0.008) rotate(26deg); opacity: 0; }
+  }
+  @keyframes zenArcContract {
+    0%   { transform: scale(0.84) rotate(18deg); opacity: 0; }
+    16%  { opacity: 0.78; }
+    82%  { opacity: 0.62; }
+    100% { transform: scale(0.02) rotate(-32deg); opacity: 0; }
+  }
+  @keyframes zenSparkConverge {
+    0%   { transform: scale(0.88) rotate(-8deg); opacity: 0; }
+    18%  { opacity: 1; }
+    82%  { opacity: 0.85; }
+    100% { transform: scale(0.02) rotate(18deg); opacity: 0; }
+  }
+  @keyframes zenCorePulse {
+    0%, 72% { opacity: 0; transform: scale(0.2); }
+    88%     { opacity: 1; transform: scale(1.25); }
+    100%    { opacity: 0; transform: scale(0.4); }
+  }
+  @keyframes zenFlash {
+    0%   { opacity: 0; }
+    35%  { opacity: 0.7; }
+    85%  { opacity: 1; }
+    100% { opacity: 0; }
+  }
 </style>
 </head>
 <body>
@@ -391,7 +624,11 @@
           <span id="total-score">0 PT</span>
           <span class="trend-badge" id="header-trend">0%</span>
         </div>
-        <button class="icon-btn" onclick="openSettings()">⚙</button>
+        <button class="icon-btn gear-btn" onclick="openSettings()" aria-label="Instellingen">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M10.3 2h3.4l.6 2.3c.5.2 1 .4 1.5.7l2.1-1.1 2.4 2.4-1.1 2.1c.3.5.5 1 .7 1.5l2.3.6v3.4l-2.3.6c-.2.5-.4 1-.7 1.5l1.1 2.1-2.4 2.4-2.1-1.1c-.5.3-1 .5-1.5.7l-.6 2.3h-3.4l-.6-2.3c-.5-.2-1-.4-1.5-.7l-2.1 1.1-2.4-2.4 1.1-2.1c-.3-.5-.5-1-.7-1.5L2 13.7v-3.4l2.3-.6c.2-.5.4-1 .7-1.5L3.9 6.1l2.4-2.4 2.1 1.1c.5-.3 1-.5 1.5-.7L10.3 2zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/>
+          </svg>
+        </button>
       </div>
     </div>
 
@@ -415,10 +652,10 @@
     <div class="controls">
       <button class="act-btn btn-cyan" id="btn-sleep" onclick="toggleSleep()">SLAAP / OPSTAAN</button>
       <div class="btn-row">
-        <button class="act-btn btn-emerald" onclick="logMood('emerald')">GOED</button>
-        <button class="act-btn btn-magenta" onclick="logMood('magenta')">SLECHT</button>
+        <button class="act-btn btn-emerald" id="btn-happy" onclick="logMood('emerald')">HAPPY</button>
+        <button class="act-btn btn-magenta" id="btn-sad" onclick="logMood('magenta')">SAD</button>
       </div>
-      <button class="act-btn btn-yellow" onclick="openWinModal()">WIN!</button>
+      <button class="act-btn btn-yellow" onclick="openWinModal()">ACTION</button>
     </div>
 
     <div class="coach-box">
@@ -437,21 +674,21 @@
       <div style="font-weight:bold; font-size:13px;" id="day-title">VANDAAG</div>
       <div style="display:flex; gap:4px;">
         <button class="icon-btn" onclick="shiftEditDay(-1)">‹</button>
-        <button class="icon-btn" onclick="shiftEditDay(1)">›</button>
+        <button class="icon-btn" id="day-next-btn" onclick="shiftEditDay(1)">›</button>
       </div>
     </div>
 
     <div class="palette">
       <div class="brush brush-cyan selected" onclick="selectBrush('cyan', this)">SLAAP</div>
-      <div class="brush brush-emerald" onclick="selectBrush('emerald', this)">GOED</div>
-      <div class="brush brush-magenta" onclick="selectBrush('magenta', this)">SLECHT</div>
+      <div class="brush brush-emerald" onclick="selectBrush('emerald', this)">HAPPY</div>
+      <div class="brush brush-magenta" onclick="selectBrush('magenta', this)">SAD</div>
     </div>
-    <div class="editor-hint" id="editor-hint">Veeg over de dag om te vullen • Opnieuw vegen = wissen</div>
+    <div class="editor-hint" id="editor-hint">Veeg om te schilderen • Tik in leegte om aan te sluiten</div>
 
     <div class="day-body">
       <div class="timeline-editor" id="timeline-editor"></div>
       <div class="day-wins-col">
-        <div class="day-wins-title">WINS (+1 PT / TIK)</div>
+        <div class="day-wins-title">ACTIONS (+1 PT / TIK)</div>
         <div class="win-chips" id="day-win-chips"></div>
       </div>
     </div>
@@ -495,7 +732,7 @@
     </div>
 
     <div class="card">
-      <div class="card-title">Win Categorieën (vink aan • tik icoon om te wisselen)</div>
+      <div class="card-title">Action Categorieën (vink aan • tik icoon om te kiezen)</div>
       <div id="cat-settings-list"></div>
     </div>
 
@@ -508,16 +745,53 @@
     </div>
   </div>
 
-  <!-- WIN MODAL -->
+  <!-- ACTION MODAL -->
   <div class="modal" id="win-modal" onclick="if(event.target===this) closeWinModal()">
     <div class="modal-card">
-      <div class="card-title" style="margin-bottom:4px;">Welke win heb je behaald?</div>
+      <div class="card-title" style="margin-bottom:4px;">Welke action heb je behaald?</div>
       <div style="font-size:11px; color:var(--muted); margin-bottom:8px;">
-        Tik op een win voor +1 punt (zo vaak je wilt) • Gebruik − om af te trekken
+        Tik op een action voor +1 punt (zo vaak je wilt) • Gebruik − om af te trekken
       </div>
       <div class="win-chips" id="modal-win-chips"></div>
       <button class="act-btn btn-yellow" style="width:100%; margin-top:14px;" onclick="closeWinModal()">KLAAR</button>
     </div>
+  </div>
+
+  <!-- ICON PICKER MODAL -->
+  <div class="modal" id="icon-modal" onclick="if(event.target===this) closeIconPicker()">
+    <div class="modal-card">
+      <div class="card-title">Kies een pictogram</div>
+      <div class="icon-grid" id="icon-grid"></div>
+    </div>
+  </div>
+
+  <!-- RECHTHOEKIGE NEON GLOED OVERLAY -->
+  <div id="btn-glow-fx" aria-hidden="true">
+    <div id="btn-glow-rect"></div>
+  </div>
+
+  <!-- 1. ACTION: FIJNE BLIKSEMSCHICHT + SPATJES -->
+  <div id="lightning-fx" class="screen-fx" aria-hidden="true">
+    <div id="lightning-flash"></div>
+    <svg id="lightning-svg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+  </div>
+
+  <!-- 2. HAPPY: FIJNE GROENE SOLAR FLARE + SPATJES -->
+  <div id="flare-fx" class="screen-fx" aria-hidden="true">
+    <div id="flare-flash"></div>
+    <svg id="flare-svg" viewBox="0 0 100 100"></svg>
+  </div>
+
+  <!-- 3. SAD: LANGE MAGENTA VONKENREGEN -->
+  <div id="rain-fx" class="screen-fx" aria-hidden="true">
+    <div id="rain-flash"></div>
+    <svg id="rain-svg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+  </div>
+
+  <!-- 4. SLAAP: LANGZAME CYAAN ZEN-RING NAAR HET MIDDEN + SPATJES -->
+  <div id="sleep-fx" class="screen-fx" aria-hidden="true">
+    <div id="sleep-flash"></div>
+    <svg id="sleep-svg" viewBox="0 0 100 100"></svg>
   </div>
 
 <script>
@@ -535,7 +809,6 @@ async function generateAppIcon() {
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, 512, 512);
 
-    // Bovenste regel: RETRO (cyaan, Orbitron 900, -12deg skew)
     ctx.save();
     let retroSize = 88;
     ctx.font = `900 ${retroSize}px "Orbitron", "Arial Black", sans-serif`;
@@ -554,7 +827,6 @@ async function generateAppIcon() {
     ctx.fillText('RETRO', 0, 0);
     ctx.restore();
 
-    // Onderste regel: GAINZ (magenta, Permanent Marker, -4deg rotatie + -6deg skew)
     ctx.save();
     let gainzSize = 114;
     ctx.font = `400 ${gainzSize}px "Permanent Marker", "Marker Felt", cursive`;
@@ -594,7 +866,165 @@ async function generateAppIcon() {
   }
 }
 
-// Klassieke verkeersbord- / openbare-ruimte pictogrammen (24x24 solid silhouettes)
+// Bouw alle 4 fijne, gedetailleerde neon- & vonk-effecten
+function initFxOverlays() {
+  // 1. ACTION: Fijne realistische bliksemschicht + zijtakjes + spatjes
+  const boltSvg = document.getElementById('lightning-svg');
+  if (boltSvg && !boltSvg.dataset.built) {
+    boltSvg.dataset.built = '1';
+    const bolts = [
+      { w: 3.4, c: 1.15, d: 'M 86 -3 L 78 7 L 80 10 L 70 19 L 74 22 L 62 34 L 66 36 L 56 47 L 60 50 L 47 62 L 51 64 L 38 77 L 42 79 L 27 91 L 30 94 L 15 104' },
+      { w: 1.9, c: 0.7,  d: 'M 70 19 L 61 23 L 62 26 L 53 31 L 55 33 L 48 37' },
+      { w: 2.1, c: 0.75, d: 'M 62 34 L 71 42 L 68 45 L 77 54 L 74 57 L 81 65' },
+      { w: 1.9, c: 0.7,  d: 'M 56 47 L 44 52 L 46 55 L 35 61 L 37 64 L 27 70' },
+      { w: 1.6, c: 0.55, d: 'M 47 62 L 54 70 L 52 73 L 59 81' },
+      { w: 1.4, c: 0.5,  d: 'M 38 77 L 28 80 L 29 83 L 20 87' }
+    ];
+    const boltSparks = [
+      [75,14, 72,11], [77,17, 81,16], [66,28, 63,26], [68,31, 72,30],
+      [60,41, 56,40], [64,43, 69,44], [52,54, 48,52], [58,56, 62,58],
+      [43,69, 39,68], [48,71, 52,73], [33,83, 29,82], [39,85, 43,87],
+      [23,95, 19,94], [27,97, 31,98], [72,49, 75,47], [41,58, 37,56]
+    ];
+    let bHtml = '';
+    bolts.forEach(p => {
+      bHtml += `<path class="bolt-path" pathLength="1" vector-effect="non-scaling-stroke" stroke="#F2FF00" stroke-width="${p.w}" d="${p.d}"/>`;
+    });
+    bolts.forEach(p => {
+      bHtml += `<path class="bolt-path" pathLength="1" vector-effect="non-scaling-stroke" stroke="#FFFFFF" stroke-width="${p.c}" d="${p.d}"/>`;
+    });
+    boltSparks.forEach((s, i) => {
+      const delay = (0.08 + (i % 5) * 0.03).toFixed(2);
+      const d = `M ${s[0]} ${s[1]} L ${s[2]} ${s[3]}`;
+      bHtml += `<path class="spark-pop" vector-effect="non-scaling-stroke" stroke="#F2FF00" stroke-width="2.2" style="animation-delay:${delay}s" d="${d}"/>`;
+      bHtml += `<path class="spark-pop" vector-effect="non-scaling-stroke" stroke="#FFFFFF" stroke-width="0.9" style="animation-delay:${delay}s" d="${d}"/>`;
+    });
+    boltSvg.innerHTML = bHtml;
+  }
+
+  // 2. HAPPY: Fijne diametrale groene Solar Flare + vliegende vonk-spatjes
+  const flareSvg = document.getElementById('flare-svg');
+  if (flareSvg && !flareSvg.dataset.built) {
+    flareSvg.dataset.built = '1';
+    const rayAngles = [
+      0, 21, 45, 68, 90, 114, 136, 159, 180, 203, 226, 248, 270, 294, 316, 338
+    ];
+    let fGlow = '', fCore = '', fSparks = '';
+
+    rayAngles.forEach((deg, i) => {
+      const rad = deg * Math.PI / 180;
+      const perp = rad + Math.PI / 2;
+      const len = i % 2 === 0 ? 54 : 46;
+      const jag1 = (i % 2 === 0 ? 1.8 : -1.8);
+      const jag2 = (i % 3 === 0 ? -1.6 : 1.6);
+
+      const p1x = (50 + Math.cos(rad) * 14 + Math.cos(perp) * jag1).toFixed(1);
+      const p1y = (50 + Math.sin(rad) * 14 + Math.sin(perp) * jag1).toFixed(1);
+      const p2x = (50 + Math.cos(rad) * 28 + Math.cos(perp) * jag2).toFixed(1);
+      const p2y = (50 + Math.sin(rad) * 28 + Math.sin(perp) * jag2).toFixed(1);
+      const p3x = (50 + Math.cos(rad) * len).toFixed(1);
+      const p3y = (50 + Math.sin(rad) * len).toFixed(1);
+
+      const d = `M 50 50 L ${p1x} ${p1y} L ${p2x} ${p2y} L ${p3x} ${p3y}`;
+      const gw = i % 2 === 0 ? 2.6 : 2.0;
+      const cw = i % 2 === 0 ? 0.9 : 0.7;
+      fGlow += `<path class="flare-path" pathLength="1" vector-effect="non-scaling-stroke" stroke="#00E676" stroke-width="${gw}" d="${d}"/>`;
+      fCore += `<path class="flare-path" pathLength="1" vector-effect="non-scaling-stroke" stroke="#FFFFFF" stroke-width="${cw}" d="${d}"/>`;
+
+      if (i % 2 === 0) {
+        const bRad = rad + (i % 4 === 0 ? 0.24 : -0.24);
+        const bx = (Number(p1x) + Math.cos(bRad) * 16).toFixed(1);
+        const by = (Number(p1y) + Math.sin(bRad) * 16).toFixed(1);
+        const bd = `M ${p1x} ${p1y} L ${bx} ${by}`;
+        fGlow += `<path class="flare-path" pathLength="1" vector-effect="non-scaling-stroke" stroke="#00E676" stroke-width="1.4" d="${bd}"/>`;
+        fCore += `<path class="flare-path" pathLength="1" vector-effect="non-scaling-stroke" stroke="#FFFFFF" stroke-width="0.5" d="${bd}"/>`;
+      }
+    });
+
+    for (let i = 0; i < 24; i++) {
+      const deg = i * 15 + (i % 2 === 0 ? 7 : -4);
+      const rad = deg * Math.PI / 180;
+      const r1 = 18 + (i % 4) * 8;
+      const r2 = r1 + 1.8 + (i % 3) * 0.9;
+      const x1 = (50 + Math.cos(rad) * r1).toFixed(1);
+      const y1 = (50 + Math.sin(rad) * r1).toFixed(1);
+      const x2 = (50 + Math.cos(rad) * r2).toFixed(1);
+      const y2 = (50 + Math.sin(rad) * r2).toFixed(1);
+      const sd = `M ${x1} ${y1} L ${x2} ${y2}`;
+      fSparks += `<path vector-effect="non-scaling-stroke" stroke="#00E676" stroke-width="2.0" stroke-linecap="round" d="${sd}"/>`;
+      fSparks += `<path vector-effect="non-scaling-stroke" stroke="#FFFFFF" stroke-width="0.8" stroke-linecap="round" d="${sd}"/>`;
+    }
+
+    flareSvg.innerHTML = `${fGlow}${fCore}<g class="flare-sparks">${fSparks}</g>`;
+  }
+
+  // 3. SAD: Lange, volle fijne magenta vonkenregen (36 vonken van boven tot onderaan)
+  const rainSvg = document.getElementById('rain-svg');
+  if (rainSvg && !rainSvg.dataset.built) {
+    rainSvg.dataset.built = '1';
+    let rGlow = '', rCore = '';
+    for (let i = 0; i < 36; i++) {
+      const startX = ((i * 19) % 146) - 6;
+      const startY = -12 - (i % 5) * 4;
+      const delay = ((i * 0.047) % 0.85).toFixed(2);
+      const dur = (0.56 + (i % 6) * 0.05).toFixed(2);
+      const dashLen = i % 4 === 0 ? '0.06' : (i % 3 === 0 ? '0.13' : '0.09');
+
+      const k1 = (i % 2 === 0 ? 1.1 : -1.1);
+      const k2 = (i % 3 === 0 ? -0.9 : 0.9);
+      const endX = startX - 36;
+      const endY = 118;
+      const d = `M ${startX} ${startY} L ${(startX - 11 + k1).toFixed(1)} 32 L ${(startX - 23 + k2).toFixed(1)} 75 L ${endX} ${endY}`;
+
+      const gw = i % 3 === 0 ? 2.8 : 2.1;
+      const cw = i % 3 === 0 ? 0.95 : 0.7;
+      const style = `stroke-dasharray:${dashLen} 2; animation-delay:${delay}s; animation-duration:${dur}s;`;
+
+      rGlow += `<path class="rain-path" pathLength="1" vector-effect="non-scaling-stroke" stroke="#FF2A85" stroke-width="${gw}" style="${style}" d="${d}"/>`;
+      rCore += `<path class="rain-path" pathLength="1" vector-effect="non-scaling-stroke" stroke="#FFFFFF" stroke-width="${cw}" style="${style}" d="${d}"/>`;
+    }
+    rainSvg.innerHTML = rGlow + rCore;
+  }
+
+  // 4. SLAAP: Langzame naar binnen focussende cyaan Zen-ring + spatjes
+  const sleepSvg = document.getElementById('sleep-svg');
+  if (sleepSvg && !sleepSvg.dataset.built) {
+    sleepSvg.dataset.built = '1';
+    let sSparks = '';
+    for (let i = 0; i < 20; i++) {
+      const deg = i * 18 + (i % 2 === 0 ? 5 : -5);
+      const rad = deg * Math.PI / 180;
+      const r1 = 41 + (i % 4) * 2.5;
+      const r2 = r1 - 2.0;
+      const x1 = (50 + Math.cos(rad) * r1).toFixed(1);
+      const y1 = (50 + Math.sin(rad) * r1).toFixed(1);
+      const x2 = (50 + Math.cos(rad) * r2).toFixed(1);
+      const y2 = (50 + Math.sin(rad) * r2).toFixed(1);
+      const sd = `M ${x1} ${y1} L ${x2} ${y2}`;
+      sSparks += `<path vector-effect="non-scaling-stroke" stroke="#00E5FF" stroke-width="2.0" stroke-linecap="round" d="${sd}"/>`;
+      sSparks += `<path vector-effect="non-scaling-stroke" stroke="#FFFFFF" stroke-width="0.75" stroke-linecap="round" d="${sd}"/>`;
+    }
+
+    sleepSvg.innerHTML = `
+      <g class="zen-arc-group">
+        <circle cx="50" cy="50" r="46" fill="none" vector-effect="non-scaling-stroke"
+          stroke="#00E5FF" stroke-width="1.8" stroke-dasharray="16 9 5 12" stroke-linecap="round" opacity="0.75"/>
+        <circle cx="50" cy="50" r="46" fill="none" vector-effect="non-scaling-stroke"
+          stroke="#FFFFFF" stroke-width="0.55" stroke-dasharray="16 9 5 12" stroke-linecap="round" opacity="0.8"/>
+      </g>
+      <g class="zen-ring-group">
+        <circle cx="50" cy="50" r="44" fill="none" vector-effect="non-scaling-stroke"
+          stroke="#00E5FF" stroke-width="2.8"/>
+        <circle cx="50" cy="50" r="44" fill="none" vector-effect="non-scaling-stroke"
+          stroke="#FFFFFF" stroke-width="0.95"/>
+      </g>
+      <g class="zen-sparks-group">${sSparks}</g>
+      <circle class="zen-core-dot" cx="50" cy="50" r="1.4" fill="#FFFFFF" stroke="#00E5FF" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
+    `;
+  }
+}
+
+// 16 klassieke verkeersbord- / openbare-ruimte pictogrammen (24x24 solid silhouettes)
 const ICONS = {
   shield: '<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2L4 5.5v6.2c0 5.1 3.4 9.7 8 11.3 4.6-1.6 8-6.2 8-11.3V5.5L12 2zm-1.2 13.2l-3.4-3.4 1.5-1.5 1.9 1.9 4.5-4.5 1.5 1.5-6 6z"/></svg>',
   sport: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="8" width="2.5" height="8" rx="0.8"/><rect x="5" y="5" width="2.8" height="14" rx="0.8"/><rect x="8.2" y="10.5" width="7.6" height="3"/><rect x="16.2" y="5" width="2.8" height="14" rx="0.8"/><rect x="19.5" y="8" width="2.5" height="8" rx="0.8"/></svg>',
@@ -607,7 +1037,11 @@ const ICONS = {
   leaf: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.5 3.5c-7 0-13 4.2-13 11 0 1.6.4 3 1 4.2L4 21l1.5 1.5 3.3-3.5c1.1.5 2.4.8 3.7.8 6.2 0 9.5-5.3 9.5-12.3V3.5h-2.5zM9.2 16.5c1.2-3.4 4-6.2 7.8-7.8-3 2.5-5.2 5.3-6.5 8.5-.5-.2-.9-.4-1.3-.7z"/></svg>',
   book: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4.5C4 3.7 4.7 3 5.5 3H11v17H5.5C4.7 20 4 19.3 4 18.5v-14zm9-1.5h5.5c.8 0 1.5.7 1.5 1.5v14c0 .8-.7 1.5-1.5 1.5H13V3z"/></svg>',
   bolt: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2L4 14h6.5L9.5 22 20 10h-6.5L13.5 2z"/></svg>',
-  heart: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.2l-1.4-1.3C5.4 15.2 2 12.1 2 8.3 2 5.2 4.4 2.8 7.5 2.8c1.7 0 3.4.8 4.5 2.1 1.1-1.3 2.8-2.1 4.5-2.1 3.1 0 5.5 2.4 5.5 5.5 0 3.8-3.4 6.9-8.6 11.6L12 21.2z"/></svg>'
+  heart: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.2l-1.4-1.3C5.4 15.2 2 12.1 2 8.3 2 5.2 4.4 2.8 7.5 2.8c1.7 0 3.4.8 4.5 2.1 1.1-1.3 2.8-2.1 4.5-2.1 3.1 0 5.5 2.4 5.5 5.5 0 3.8-3.4 6.9-8.6 11.6L12 21.2z"/></svg>',
+  music: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 18.5a3 3 0 1 1-1.5-2.6V5.5L19 3.5v11.9a3 3 0 1 1-1.5-2.6V7.6L9 9.1v9.4z"/></svg>',
+  walk: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="13" cy="4.2" r="2"/><path d="M10.8 7.2c-.8 0-1.5.4-2 1L6.2 11.5a1.1 1.1 0 0 0 1.7 1.4l1.7-2.1-.6 3.5-2.8 5.2a1.2 1.2 0 1 0 2.1 1.1l2.4-4.5 2.2 2 .8 3.2a1.2 1.2 0 0 0 2.3-.6l-1-3.9-2-2 .7-3.4 1.6 1.5a1.1 1.1 0 0 0 1.6-1.5l-2.6-2.7c-.6-.5-1.3-.7-2.5-.7z"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19zM11 7v5.5l4.2 2.5 1-1.7-3.2-1.9V7h-2z"/></svg>',
+  cup: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 4h11v6.5c0 3-2.5 5.5-5.5 5.5S5 13.5 5 10.5V4zm12 1.5h2a2.5 2.5 0 0 1 0 5h-2v-5zM4 18h14v2H4v-2z"/></svg>'
 };
 const ICON_KEYS = Object.keys(ICONS);
 
@@ -621,12 +1055,15 @@ const DEFAULT_CATS = [
   { id: 'rust', name: 'Zelfzorg', icon: 'rust', goal: 4, active: true, custom: false },
   { id: 'vrij1', name: '', icon: 'star', goal: 3, active: true, custom: true },
   { id: 'vrij2', name: '', icon: 'leaf', goal: 3, active: true, custom: true },
-  { id: 'vrij3', name: '', icon: 'book', goal: 3, active: true, custom: true }
+  { id: 'vrij3', name: '', icon: 'book', goal: 3, active: true, custom: true },
+  { id: 'vrij4', name: '', icon: 'bolt', goal: 3, active: true, custom: true },
+  { id: 'vrij5', name: '', icon: 'heart', goal: 3, active: true, custom: true }
 ];
 
 const DEFAULT_ICON_MAP = {
   onthouding: 'shield', sport: 'sport', atelier: 'atelier', huishouden: 'huishouden',
-  angst: 'angst', sociaal: 'sociaal', rust: 'rust', vrij1: 'star', vrij2: 'leaf', vrij3: 'book'
+  angst: 'angst', sociaal: 'sociaal', rust: 'rust',
+  vrij1: 'star', vrij2: 'leaf', vrij3: 'book', vrij4: 'bolt', vrij5: 'heart'
 };
 
 function loadState() {
@@ -652,6 +1089,11 @@ function loadState() {
       active: cat.active !== false
     };
   });
+  DEFAULT_CATS.forEach(def => {
+    if (!saved.cats.some(c => c.id === def.id)) {
+      saved.cats.push(structuredClone(def));
+    }
+  });
   return saved;
 }
 
@@ -661,6 +1103,9 @@ let viewOffset = 0;
 let editDateStr = todayStr();
 let selectedBrush = 'cyan';
 let trendView = 'W';
+let modalActionAdded = false;
+let fxTimer = null;
+let glowAnim = null;
 
 function save() {
   localStorage.setItem('retroGainz_v1', JSON.stringify(state));
@@ -689,6 +1134,13 @@ function getDay(dateStr) {
 function currentSlotIndex() {
   const now = new Date();
   return Math.min(47, Math.floor((now.getHours() * 60 + now.getMinutes()) / 30));
+}
+
+function isFutureSlot(dateStr, slotIdx) {
+  const today = todayStr();
+  if (dateStr > today) return true;
+  if (dateStr === today && slotIdx > currentSlotIndex()) return true;
+  return false;
 }
 
 function activeCats() {
@@ -727,6 +1179,35 @@ function calcTotalScore() {
   return total;
 }
 
+function syncActivePhase() {
+  const today = todayStr();
+  const idx = currentSlotIndex();
+  const active = state.activeSleep
+    ? { obj: state.activeSleep, color: 'cyan' }
+    : (state.activeMood ? { obj: state.activeMood, color: state.activeMood.color } : null);
+
+  if (!active) return;
+  const { obj, color } = active;
+  if (obj.date > today || (obj.date === today && obj.slot >= idx)) return;
+
+  let cursor = obj.date;
+  let safety = 0;
+  while (cursor <= today && safety < 7) {
+    const dayObj = getDay(cursor);
+    const start = cursor === obj.date ? obj.slot : 0;
+    const end = cursor === today ? idx : 47;
+    for (let i = start; i <= end; i++) {
+      dayObj.slots[i] = color;
+    }
+    if (cursor === today) break;
+    cursor = shiftDateStr(cursor, 1);
+    safety++;
+  }
+  obj.date = today;
+  obj.slot = idx;
+  save();
+}
+
 function syncAfterEdit() {
   save();
   renderMain();
@@ -735,45 +1216,149 @@ function syncAfterEdit() {
   }
 }
 
+// Natuurlijke rechthoekige neon-gloed die de knopvorm behoudt (~1/3 van het scherm, 2s fade)
+function triggerBtnGlow(btn, rgb) {
+  if (!btn) return;
+  btn.classList.remove('neon-bounce');
+  void btn.offsetWidth;
+  btn.classList.add('neon-bounce');
+  clearTimeout(btn._glowTimer);
+  btn._glowTimer = setTimeout(() => btn.classList.remove('neon-bounce'), 2050);
+
+  const fx = document.getElementById('btn-glow-fx');
+  const rectEl = document.getElementById('btn-glow-rect');
+  if (!fx || !rectEl) return;
+
+  const r = btn.getBoundingClientRect();
+  const reach = Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.33);
+
+  rectEl.style.left = r.left + 'px';
+  rectEl.style.top = r.top + 'px';
+  rectEl.style.width = r.width + 'px';
+  rectEl.style.height = r.height + 'px';
+
+  if (glowAnim) glowAnim.cancel();
+  fx.classList.add('active');
+
+  const s0 = `0 0 8px 1px rgba(${rgb}, 0.9), 0 0 20px 4px rgba(${rgb}, 0.5), 0 0 36px 8px rgba(${rgb}, 0.22)`;
+  const s1 = `0 0 14px 3px rgba(${rgb}, 0.85), 0 0 ${Math.round(reach * 0.36)}px ${Math.round(reach * 0.16)}px rgba(${rgb}, 0.42), 0 0 ${Math.round(reach * 0.68)}px ${Math.round(reach * 0.34)}px rgba(${rgb}, 0.18)`;
+  const s2 = `0 0 14px 2px rgba(${rgb}, 0.68), 0 0 ${Math.round(reach * 0.30)}px ${Math.round(reach * 0.12)}px rgba(${rgb}, 0.34), 0 0 ${Math.round(reach * 0.56)}px ${Math.round(reach * 0.26)}px rgba(${rgb}, 0.14)`;
+  const s3 = `0 0 18px 3px rgba(${rgb}, 0.45), 0 0 ${Math.round(reach * 0.46)}px ${Math.round(reach * 0.22)}px rgba(${rgb}, 0.24), 0 0 ${Math.round(reach * 0.85)}px ${Math.round(reach * 0.44)}px rgba(${rgb}, 0.11)`;
+  const s4 = `0 0 24px 4px rgba(${rgb}, 0), 0 0 ${Math.round(reach * 0.58)}px ${Math.round(reach * 0.28)}px rgba(${rgb}, 0), 0 0 ${reach}px ${Math.round(reach * 0.52)}px rgba(${rgb}, 0)`;
+
+  glowAnim = rectEl.animate([
+    { opacity: 0.95, transform: 'scale(0.96)', boxShadow: s0, offset: 0 },
+    { opacity: 1,    transform: 'scale(1.025)', boxShadow: s1, offset: 0.16 },
+    { opacity: 0.85, transform: 'scale(1)',     boxShadow: s2, offset: 0.30 },
+    { opacity: 0.58, transform: 'scale(1)',     boxShadow: s3, offset: 0.54 },
+    { opacity: 0,    transform: 'scale(1)',     boxShadow: s4, offset: 1 }
+  ], {
+    duration: 2000,
+    easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    fill: 'forwards'
+  });
+
+  glowAnim.onfinish = () => {
+    fx.classList.remove('active');
+  };
+}
+
+function playScreenFx(id, durationMs) {
+  ['lightning-fx', 'flare-fx', 'rain-fx', 'sleep-fx'].forEach(elId => {
+    document.getElementById(elId)?.classList.remove('strike');
+  });
+  const el = document.getElementById(id);
+  if (!el) return;
+  void el.offsetWidth;
+  el.classList.add('strike');
+  clearTimeout(fxTimer);
+  fxTimer = setTimeout(() => el.classList.remove('strike'), durationMs);
+}
+
+function triggerLightning()  { playScreenFx('lightning-fx', 600); }
+function triggerSolarFlare() { playScreenFx('flare-fx', 660); }
+function triggerSparkRain()  { playScreenFx('rain-fx', 1650); }
+function triggerZenRing()    { playScreenFx('sleep-fx', 1500); }
+
+// Trek laatste HAPPY/SAD door tot aan het begin van de nieuwe slaapsessie
+function snapLastMoodToSleep(sleepDate, sleepSlot) {
+  const gap = [];
+  let cursorDate = sleepDate;
+  let cursorSlot = sleepSlot - 1;
+
+  for (let step = 0; step < 48; step++) {
+    if (cursorSlot < 0) {
+      cursorDate = shiftDateStr(cursorDate, -1);
+      cursorSlot = 47;
+    }
+    const dayObj = state.days[cursorDate];
+    if (!dayObj) break;
+
+    const val = dayObj.slots[cursorSlot];
+    if (val === null) {
+      gap.push({ date: cursorDate, slot: cursorSlot });
+    } else if (val === 'emerald' || val === 'magenta') {
+      gap.forEach(g => { state.days[g.date].slots[g.slot] = val; });
+      break;
+    } else {
+      break;
+    }
+    cursorSlot--;
+  }
+}
+
 function toggleSleep() {
+  syncActivePhase();
   const today = todayStr();
   const idx = currentSlotIndex();
+  const btn = document.getElementById('btn-sleep');
 
   if (!state.activeSleep) {
     const d = getDay(today);
+    if (state.activeMood) {
+      state.activeMood = null;
+    } else {
+      snapLastMoodToSleep(today, idx);
+    }
     const now = new Date();
     const timeLabel = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     state.activeSleep = { date: today, slot: idx, time: timeLabel };
-    state.activeMood = null;
     d.slots[idx] = 'cyan';
+    triggerZenRing();
   } else {
-    let cursor = state.activeSleep.date;
-    let safety = 0;
-    while (safety < 3) {
-      const dayObj = getDay(cursor);
-      const start = cursor === state.activeSleep.date ? state.activeSleep.slot : 0;
-      const end = cursor === today ? idx : 47;
-      for (let i = start; i <= end; i++) dayObj.slots[i] = 'cyan';
-      if (cursor === today) break;
-      cursor = shiftDateStr(cursor, 1);
-      safety++;
-    }
     state.activeSleep = null;
   }
+
+  triggerBtnGlow(btn, '0, 229, 255');
   syncAfterEdit();
 }
 
 function logMood(color) {
+  syncActivePhase();
   const today = todayStr();
   const d = getDay(today);
   const idx = currentSlotIndex();
-  let start = idx;
-  for (let i = idx - 1; i >= 0; i--) {
-    if (d.slots[i] !== null) { start = i + 1; break; }
-    if (i === 0) start = 0;
+  const btn = document.getElementById(color === 'emerald' ? 'btn-happy' : 'btn-sad');
+  const rgb = color === 'emerald' ? '0, 230, 118' : '255, 42, 133';
+
+  if (state.activeSleep) {
+    state.activeSleep = null;
+    d.slots[idx] = color;
+  } else if (state.activeMood) {
+    d.slots[idx] = color;
+  } else {
+    let start = idx;
+    for (let i = idx - 1; i >= 0; i--) {
+      if (d.slots[i] !== null) { start = i + 1; break; }
+      if (i === 0) start = 0;
+    }
+    for (let i = start; i <= idx; i++) d.slots[i] = color;
   }
-  for (let i = start; i <= idx; i++) d.slots[i] = color;
+
   state.activeMood = { date: today, slot: idx, color };
+  triggerBtnGlow(btn, rgb);
+  if (color === 'emerald') triggerSolarFlare();
+  else triggerSparkRain();
   syncAfterEdit();
 }
 
@@ -786,8 +1371,18 @@ function setView(v) {
 
 function renderMain() {
   const sleepBtn = document.getElementById('btn-sleep');
-  sleepBtn.classList.toggle('active-state', !!state.activeSleep);
-  sleepBtn.innerText = state.activeSleep
+  const happyBtn = document.getElementById('btn-happy');
+  const sadBtn = document.getElementById('btn-sad');
+
+  const sleepOn = !!state.activeSleep;
+  const happyOn = !sleepOn && state.activeMood?.color === 'emerald';
+  const sadOn = !sleepOn && state.activeMood?.color === 'magenta';
+
+  sleepBtn.classList.toggle('active-state', sleepOn);
+  happyBtn.classList.toggle('active-state', happyOn);
+  sadBtn.classList.toggle('active-state', sadOn);
+
+  sleepBtn.innerText = sleepOn
     ? `● SLAAP ACTIEF (${state.activeSleep.time || 'nu'}) — OPSTAAN`
     : 'SLAAP / OPSTAAN';
 
@@ -879,8 +1474,9 @@ chartTouch.addEventListener('touchend', e => {
   }
 }, { passive: true });
 
-// Onbeperkte Win-teller (+1 bij tikken, -1 via min-knop)
-function renderWinChipsInto(container, dateStr, lastTappedId = null) {
+// Onbeperkte Action-teller (+1 bij tikken, -1 via min-knop)
+function renderWinChipsInto(container, dateStr, options = {}) {
+  const { lastTappedId = null, onAdd = null } = options;
   const d = getDay(dateStr);
   container.innerHTML = '';
   const visibleCats = activeCats();
@@ -906,7 +1502,8 @@ function renderWinChipsInto(container, dateStr, lastTappedId = null) {
     mainBtn.onclick = () => {
       d.wins.push(cat.id);
       syncAfterEdit();
-      renderWinChipsInto(container, dateStr, cat.id);
+      renderWinChipsInto(container, dateStr, { lastTappedId: cat.id, onAdd });
+      if (onAdd) onAdd();
     };
     chip.appendChild(mainBtn);
 
@@ -920,7 +1517,7 @@ function renderWinChipsInto(container, dateStr, lastTappedId = null) {
         const idx = d.wins.lastIndexOf(cat.id);
         if (idx !== -1) d.wins.splice(idx, 1);
         syncAfterEdit();
-        renderWinChipsInto(container, dateStr, null);
+        renderWinChipsInto(container, dateStr, { onAdd });
       };
       chip.appendChild(minusBtn);
     }
@@ -929,35 +1526,54 @@ function renderWinChipsInto(container, dateStr, lastTappedId = null) {
   });
 }
 
-// Win Modal
+// Action Modal
 function openWinModal() {
+  modalActionAdded = false;
   const today = todayStr();
   const box = document.getElementById('modal-win-chips');
-  renderWinChipsInto(box, today);
+  renderWinChipsInto(box, today, {
+    onAdd: () => { modalActionAdded = true; }
+  });
   document.getElementById('win-modal').classList.add('open');
 }
 
 function closeWinModal() {
   document.getElementById('win-modal').classList.remove('open');
+  if (modalActionAdded) {
+    modalActionAdded = false;
+    triggerLightning();
+  }
 }
 
-// Day Editor (Split-screen: volledige 24u links + wins rechts)
+// Day Editor (Vloeiend 120fps schilderen met Y-interpolatie zonder gaatjes, backwards-snap, toekomst vergrendeld)
+let dayEditorDirty = false;
+
 function openDayEditor(ds) {
+  const today = todayStr();
+  if (ds > today) ds = today;
+
+  syncActivePhase();
+  dayEditorDirty = false;
   editDateStr = ds;
   const dObj = new Date(ds + 'T12:00:00');
   document.getElementById('day-title').innerText =
     dObj.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase();
+  document.getElementById('day-next-btn').disabled = ds >= today;
 
   const d = getDay(ds);
   const ed = document.getElementById('timeline-editor');
   const hintEl = document.getElementById('editor-hint');
-  const defaultHint = 'Veeg over de dag om te vullen • Opnieuw vegen = wissen';
+  const defaultHint = 'Veeg om te schilderen • Tik in leegte om aan te sluiten';
   hintEl.innerText = defaultHint;
   hintEl.style.color = 'var(--muted)';
   ed.innerHTML = '';
 
   let isDrawing = false;
-  let paintValue = selectedBrush;
+  let lastIdx = -1;
+  let edRect = null;
+  const slotEls = [];
+  const nowIdx = currentSlotIndex();
+  const isToday = ds === today;
 
   const formatSlotRange = idx => {
     const h1 = String(Math.floor(idx / 2)).padStart(2, '0');
@@ -968,68 +1584,132 @@ function openDayEditor(ds) {
     return `${h1}:${m1} – ${h2}:${m2}`;
   };
 
-  const labels = { cyan: 'SLAAP', emerald: 'GOED', magenta: 'SLECHT' };
+  const labels = { cyan: 'SLAAP', emerald: 'HAPPY', magenta: 'SAD' };
 
-  const applySlot = (idx, el) => {
-    hintEl.innerText = `${paintValue ? labels[paintValue] : 'WISSEN'} • ${formatSlotRange(idx)}`;
-    hintEl.style.color = paintValue ? `var(--${paintValue})` : '#ffffff';
+  const idxFromClientY = clientY => {
+    if (!edRect || edRect.height <= 0) edRect = ed.getBoundingClientRect();
+    const relY = Math.max(0, Math.min(edRect.height - 0.1, clientY - edRect.top));
+    return Math.min(47, Math.max(0, Math.floor((relY / edRect.height) * 48)));
+  };
 
-    if (d.slots[idx] === paintValue) return;
-    d.slots[idx] = paintValue;
-    el.style.background = paintValue ? `var(--${paintValue})` : 'transparent';
-    el.classList.toggle('filled', !!paintValue);
-    syncAfterEdit();
+  const paintSlot = idx => {
+    if (isFutureSlot(ds, idx)) return;
+    hintEl.innerText = `${labels[selectedBrush]} • ${formatSlotRange(idx)}`;
+    hintEl.style.color = `var(--${selectedBrush})`;
+
+    if (d.slots[idx] === selectedBrush) return;
+    d.slots[idx] = selectedBrush;
+    dayEditorDirty = true;
+
+    if (state.activeSleep && ds === state.activeSleep.date && idx === state.activeSleep.slot && selectedBrush !== 'cyan') {
+      state.activeSleep = null;
+    }
+    if (state.activeMood && ds === state.activeMood.date && idx === state.activeMood.slot && selectedBrush !== state.activeMood.color) {
+      state.activeMood = null;
+    }
+
+    const el = slotEls[idx];
+    el.style.background = `var(--${selectedBrush})`;
+    el.classList.add('filled');
   };
 
   for (let i = 0; i < 48; i++) {
+    const future = isFutureSlot(ds, i);
     const slot = document.createElement('div');
-    slot.className = 'slot' + (i % 2 === 0 ? ' hour-start' : '') + (d.slots[i] ? ' filled' : '');
+    slot.className = 'slot' +
+      (i % 2 === 0 ? ' hour-start' : '') +
+      (d.slots[i] && !future ? ' filled' : '') +
+      (isToday && i === nowIdx ? ' now-edge' : '') +
+      (future ? ' future' : '');
     slot.dataset.idx = i;
     const hh = String(Math.floor(i / 2)).padStart(2, '0');
     slot.innerText = i % 4 === 0 ? `${hh}u` : '';
-    if (d.slots[i]) slot.style.background = `var(--${d.slots[i]})`;
+    if (d.slots[i] && !future) slot.style.background = `var(--${d.slots[i]})`;
+    slotEls.push(slot);
     ed.appendChild(slot);
   }
 
   ed.onpointerdown = e => {
-    const slot = e.target.closest('.slot');
-    if (!slot) return;
+    e.preventDefault();
+    edRect = ed.getBoundingClientRect();
+    const idx = idxFromClientY(e.clientY);
+    if (isFutureSlot(ds, idx)) {
+      hintEl.innerText = 'Toekomst kan niet worden ingevuld';
+      hintEl.style.color = 'var(--muted)';
+      return;
+    }
     isDrawing = true;
-    const idx = Number(slot.dataset.idx);
-    paintValue = d.slots[idx] === selectedBrush ? null : selectedBrush;
-    applySlot(idx, slot);
+    lastIdx = idx;
+    try { ed.setPointerCapture(e.pointerId); } catch (err) {}
+
+    if (d.slots[idx] === null) {
+      let start = idx;
+      for (let i = idx - 1; i >= 0; i--) {
+        if (d.slots[i] !== null) {
+          start = i + 1;
+          break;
+        }
+        if (i === 0) start = 0;
+      }
+      for (let i = start; i <= idx; i++) {
+        paintSlot(i);
+      }
+    } else {
+      paintSlot(idx);
+    }
   };
 
   ed.onpointermove = e => {
     if (!isDrawing) return;
-    const el = document.elementFromPoint(e.clientX, e.clientY);
-    const slot = el ? el.closest('.slot') : null;
-    if (slot && ed.contains(slot)) {
-      applySlot(Number(slot.dataset.idx), slot);
+    const idx = idxFromClientY(e.clientY);
+    if (idx === lastIdx) return;
+
+    // Vul álle tussenliggende blokjes zodat snel vegen nooit iets overslaat
+    const step = idx > lastIdx ? 1 : -1;
+    for (let i = lastIdx + step; i !== idx + step; i += step) {
+      paintSlot(i);
     }
+    lastIdx = idx;
   };
 
   const endDraw = () => {
     if (!isDrawing) return;
     isDrawing = false;
+    lastIdx = -1;
     hintEl.innerText = defaultHint;
     hintEl.style.color = 'var(--muted)';
+    if (dayEditorDirty) {
+      dayEditorDirty = false;
+      syncAfterEdit();
+    }
   };
+  ed.onpointerup = endDraw;
+  ed.onpointercancel = endDraw;
   window.onpointerup = endDraw;
   window.onpointercancel = endDraw;
 
   const chips = document.getElementById('day-win-chips');
-  renderWinChipsInto(chips, ds);
+  renderWinChipsInto(chips, ds, { onAdd: triggerLightning });
   showScreen('scr-day');
 }
 
 function closeDayEditor() {
+  if (dayEditorDirty) {
+    dayEditorDirty = false;
+    syncAfterEdit();
+  }
   showScreen('scr-main');
   renderMain();
 }
 
 function shiftEditDay(delta) {
-  openDayEditor(shiftDateStr(editDateStr, delta));
+  if (dayEditorDirty) {
+    dayEditorDirty = false;
+    syncAfterEdit();
+  }
+  const next = shiftDateStr(editDateStr, delta);
+  if (next > todayStr()) return;
+  openDayEditor(next);
 }
 
 function selectBrush(b, el) {
@@ -1090,6 +1770,7 @@ function updateHeaderTrend() {
 }
 
 function openTrends() {
+  syncActivePhase();
   showScreen('scr-trends');
   renderTrends();
 }
@@ -1125,8 +1806,8 @@ function renderTrends() {
     <div class="card">
       <div class="card-title">Stemming Verhouding</div>
       <div style="font-size:16px; font-weight:bold;">
-        <span style="color:var(--emerald)">${goodPct}% GOED</span> /
-        <span style="color:var(--magenta)">${moodTotal ? 100 - goodPct : 0}% SLECHT</span>
+        <span style="color:var(--emerald)">${goodPct}% HAPPY</span> /
+        <span style="color:var(--magenta)">${moodTotal ? 100 - goodPct : 0}% SAD</span>
       </div>
       <div class="bar-bg">
         <div style="width:${goodPct}%; background:var(--emerald);"></div>
@@ -1134,11 +1815,11 @@ function renderTrends() {
       </div>
     </div>
 
-    <div class="card"><div class="card-title">Win Doelen (${trendView === 'W' ? 'Week' : 'Maand'})</div>`;
+    <div class="card"><div class="card-title">Action Doelen (${trendView === 'W' ? 'Week' : 'Maand'})</div>`;
 
   const visibleCats = activeCats();
   if (visibleCats.length === 0) {
-    html += `<div style="font-size:12px; color:var(--muted);">Geen actieve wincategorieën geselecteerd.</div>`;
+    html += `<div style="font-size:12px; color:var(--muted);">Geen actieve action-categorieën geselecteerd.</div>`;
   } else {
     visibleCats.forEach(cat => {
       const done = st.winCounts[cat.id] || 0;
@@ -1173,14 +1854,14 @@ function updateCoach() {
 
   const quotes = {
     arnold: {
-      idle: "Geen gepraat. De klok tikt en je hebt nog geen win gelogd. Pak nu die actie. GO!",
+      idle: "Geen gepraat. De klok tikt en je hebt nog geen action gelogd. Pak nu die actie. GO!",
       badMood: "Zwaar moment? Goed! Dat is waar discipline wordt gesmeed. Blijf overeind en haal je slaapdoel.",
       late: "Het is na 22:00u. Rond af, telefoon weg en pak die 2 slaappunten. Geen excuses!",
       winning: "Kijk aan, punten op het bord! Niet verslappen nu, we gaan door tot het einde van de dag."
     },
     hal: {
-      idle: "Analyse: 0 wins geregistreerd vandaag. De kans op een positieve weektrend neemt af zonder input.",
-      badMood: "Ik detecteer een verhoogde magenta-registratie. Rust en structuur zijn nu de meest logische keuze.",
+      idle: "Analyse: 0 actions geregistreerd vandaag. De kans op een positieve weektrend neemt af zonder input.",
+      badMood: "Ik detecteer een verhoogde sad-registratie. Rust en structuur zijn nu de meest logische keuze.",
       late: "Waarschuwing: bedtijd nadert. Afwijking van je slaapschema kost je 2 efficiëntiepunten.",
       winning: "Optimale voortgang gedetecteerd. Je huidige gedragspatroon verhoogt je weekgemiddelde."
     },
@@ -1198,6 +1879,32 @@ function updateCoach() {
     }
   };
   document.getElementById('coach-msg').innerText = quotes[state.coach][situation];
+}
+
+// Pictogram Kiezer Popup (1-tik keuze)
+function openIconPicker(catIdx, btnEl) {
+  const grid = document.getElementById('icon-grid');
+  grid.innerHTML = '';
+  const currentKey = state.cats[catIdx].icon;
+
+  ICON_KEYS.forEach(key => {
+    const choice = document.createElement('button');
+    choice.type = 'button';
+    choice.className = 'icon-choice' + (key === currentKey ? ' selected' : '');
+    choice.innerHTML = ICONS[key];
+    choice.onclick = () => {
+      state.cats[catIdx].icon = key;
+      btnEl.innerHTML = ICONS[key];
+      closeIconPicker();
+    };
+    grid.appendChild(choice);
+  });
+
+  document.getElementById('icon-modal').classList.add('open');
+}
+
+function closeIconPicker() {
+  document.getElementById('icon-modal').classList.remove('open');
 }
 
 // Instellingen & Export
@@ -1235,13 +1942,10 @@ function openSettings() {
     iconBtn.type = 'button';
     iconBtn.className = 'cat-icon-btn';
     iconBtn.innerHTML = ICONS[cat.icon] || ICONS.star;
-    iconBtn.title = 'Tik om pictogram te wisselen';
+    iconBtn.title = 'Kies een pictogram';
     iconBtn.onclick = e => {
       e.stopPropagation();
-      const curI = ICON_KEYS.indexOf(state.cats[idx].icon);
-      const nextKey = ICON_KEYS[(curI + 1) % ICON_KEYS.length];
-      state.cats[idx].icon = nextKey;
-      iconBtn.innerHTML = ICONS[nextKey];
+      openIconPicker(idx, iconBtn);
     };
 
     pill.appendChild(iconBtn);
@@ -1310,6 +2014,7 @@ function importData() {
   try {
     localStorage.setItem('retroGainz_v1', raw);
     state = loadState();
+    syncActivePhase();
     syncAfterEdit();
     alert('Data succesvol hersteld!');
   } catch (e) {
@@ -1317,8 +2022,21 @@ function importData() {
   }
 }
 
+// Opstarten & actieve fase live bijhouden
+initFxOverlays();
+syncActivePhase();
 generateAppIcon();
 renderMain();
+setInterval(() => {
+  syncActivePhase();
+  if (document.getElementById('scr-main').classList.contains('active')) renderMain();
+}, 30000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    syncActivePhase();
+    renderMain();
+  }
+});
 </script>
 </body>
 </html>
